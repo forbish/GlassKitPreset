@@ -1,0 +1,13 @@
+{
+  "name": "@forbish/glasskit-preset",
+  "version": "0.1.0",
+  "description": "Alpine Clear, a scoped glass surface preset for GlassKit",
+  "style": "./dist/alpine-clear.css",
+  "exports": { ".": "./dist/alpine-clear.css" },
+  "files": ["dist/alpine-clear.css", "dist/GlassKit-LICENSE", "glasskit.json"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "preview": "node scripts/preview.mjs"
+  }
+}

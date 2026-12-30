@@ -1,0 +1,21 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+const files = new Map([
+  ['/', ['showcase/index.html', 'text/html']],
+  ['/showcase.css', ['showcase/showcase.css', 'text/css']],
+  ['/showcase.js', ['showcase/showcase.js', 'text/javascript']],
+  ['/dist/alpine-clear.css', ['dist/alpine-clear.css', 'text/css']],
+]);
+createServer(async (request, response) => {
+  const file = files.get(request.url);
+  if (!file) return response.writeHead(404).end();
+  try {
+    const body = await readFile(new URL(`../${file[0]}`, import.meta.url));
+    response.writeHead(200, { 'Content-Type': file[1] }).end(body);
+  } catch {
+    response.writeHead(503).end('Run npm run build before starting the preview.');
+  }
+}).listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {
+  console.log(`Alpine Clear is available at http://127.0.0.1:${process.env.PORT ?? 4173}`);
+});

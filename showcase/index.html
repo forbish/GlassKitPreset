@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpine Clear · GlassKitPreset</title>
+<link rel="stylesheet" href="/dist/alpine-clear.css">
+<link rel="stylesheet" href="./showcase.css">
+<script type="module" src="./showcase.js"></script>
+<body>
+<main>
+  <header>
+    <h1>Alpine Clear</h1>
+    <p>A transparent GlassKit preset with an opaque fallback.</p>
+    <div class="settings">
+      <button type="button" class="glass-btn" id="theme" aria-pressed="false">Dark theme</button>
+      <label><input type="checkbox" id="solid"> Solid surfaces</label>
+      <label><input type="checkbox" id="compact"> Compact controls</label>
+      <label>Desktop blur <input type="range" id="blur" min="0" max="24" value="10"> <output for="blur">10px</output></label>
+      <label>Edge light <input type="range" id="edge" min="0" max="70" value="35"> <output for="edge">35%</output></label>
+    </div>
+  </header>
+  <div class="comparison">
+    <section id="stock" aria-labelledby="stock-heading"><h2 id="stock-heading">Stock GlassKit</h2></section>
+    <section id="alpine" data-alpine aria-labelledby="alpine-heading"><h2 id="alpine-heading">Alpine Clear</h2></section>
+  </div>
+</main>
+<template id="examples">
+  <article class="glass-card glass-card--glow">
+    <h3>Profile</h3>
+    <label class="glass-input-group"><span class="glass-label">Display name</span><input class="glass-input" value="Alex"></label>
+    <label class="glass-input-group"><span class="glass-label">Region</span>
+      <select class="glass-select"><option>Europe</option><option>North America</option><option>Asia Pacific</option></select>
+    </label>
+    <button type="button" class="glass-btn" data-open>Open details</button>
+  </article>
+  <article class="glass-card glass-card--glow" data-density="compact">
+    <h3>Compact card</h3>
+    <div class="glass-card glass-card--glow glass-card--nested">Nested surface</div>
+  </article>
+  <aside class="glass-card glass-card--glow tint"><h3>Tinted sidebar</h3><p>A separate colour layer.</p></aside>
+  <dialog class="glass-card glass-card--glow" aria-label="Example details">
+    <h3>Example details</h3><p>Press Escape or choose Close.</p>
+    <form method="dialog"><button class="glass-btn" autofocus>Close</button></form>
+  </dialog>
+</template>
+</body>
+</html>

@@ -1,0 +1,24 @@
+:root { color-scheme: light; --scene: #dbe7e6; --halo: #afcdcc; }
+:root[data-theme="dark"] { color-scheme: dark; --scene: #192630; --halo: #344b58; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--gl-color-text);
+  font-family: system-ui, sans-serif;
+  background: radial-gradient(ellipse at 50% 70%, var(--halo), transparent 70%), var(--scene);
+}
+main { max-width: 74rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+h1 { font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: -.05em; margin: 0; }
+h2 { font-size: 1.1rem; }
+h3, p { margin: 0 0 .6rem; }
+.settings, .comparison { display: grid; gap: 1rem; }
+.settings { display: flex; flex-wrap: wrap; align-items: center; margin-block: 1.5rem; }
+.settings label { display: flex; align-items: center; gap: .35rem; }
+.comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+section > .glass-card { margin-block-end: .8rem; }
+.glass-input-group { margin-block: .8rem; }
+.tint { --alpine-tint: rgb(56 138 122 / 14%); }
+dialog { max-inline-size: min(26rem, 85vw); color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 640px) { .comparison { grid-template-columns: 1fr; } }
