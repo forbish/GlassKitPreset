@@ -77,8 +77,9 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 
 ## Publish a CDN version
 
-Run `npm run build` and commit the generated `dist/glasskit-preset.css` with the release version. Both MIT notices are embedded. The tagged file must match the CSS in the tested archive. Dependency update PRs still change only the pin. Refresh the CDN snapshot in the release PR.
-
-Keep the repository URL in `package.json` and the CDN link in the README aligned with the owner, repository and release tag. Generate the corresponding integrity value with `node -p "'sha384-' + require('crypto').createHash('sha384').update(require('fs').readFileSync('dist/glasskit-preset.css')).digest('base64')"`. After committing, rebuild, pack and run `npm run check:release` before tagging. This checks the committed CSS, archive, README version and integrity together. Verify the jsDelivr response against the archive after publication.
+1. Set the release version with `npm version <version> --no-git-tag-version`. For a fork, set the GitHub repository URL in `package.json`.
+2. Run `npm run prepare:release` to rebuild the stylesheet and update the README's jsDelivr URL and SHA-384 integrity value. Pass `-- <path>` for a different GlassKit checkout. Running the command again with unchanged inputs leaves the files unchanged.
+3. Review and commit the version files, `dist/glasskit-preset.css` and `README.md` together. Both MIT notices are embedded. Keep dependency updates in separate pin-only PRs.
+4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. Verify the jsDelivr response against the archive after publication.
 
 Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.
