@@ -1,5 +1,23 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "enabledManagers": ["github-actions", "npm"]
+  "enabledManagers": ["github-actions", "npm", "custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^glasskit-pin\\.json$/"],
+      "matchStrings": ["\"commit\"\\s*:\\s*\"(?<currentDigest>[a-f0-9]{40})\""],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/forbish/GlassKit",
+      "depNameTemplate": "GlassKit integration",
+      "currentValueTemplate": "integration/controls",
+      "versioningTemplate": "git"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": ["GlassKit integration"],
+      "automerge": false
+    }
+  ]
 }
