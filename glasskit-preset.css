@@ -1,21 +1,4 @@
 /* GlassKitPreset applies to opted-in GlassKit glow cards. */
-:where([data-glasskit-preset]) {
-  --glasskit-preset-blur: 10px;
-  --glasskit-preset-compact-blur: 5px;
-  --glasskit-preset-nested-blur: 2.5px;
-  --glasskit-preset-brightness: 1.2;
-  --glasskit-preset-saturation: 150%;
-  --glasskit-preset-edge: 35%;
-  --glasskit-preset-light-bottom: 0%;
-  --glasskit-preset-dark-bottom: 3%;
-  --glasskit-preset-light-low: 4%;
-  --glasskit-preset-dark-low: 7%;
-  --glasskit-preset-light-mid: 9%;
-  --glasskit-preset-dark-mid: 12%;
-  --glasskit-preset-light-top: 15%;
-  --glasskit-preset-dark-top: 18%;
-}
-
 /* Inherit the nearest explicit theme, independently of the tuning scope. */
 :where([data-theme="light"]) { --glasskit-preset-dark: 0; }
 :where([data-theme="dark"]) { --glasskit-preset-dark: 1; }
@@ -36,7 +19,6 @@
       brightness(calc(var(--glasskit-preset-base-brightness) * var(--glasskit-preset-brightness))) saturate(var(--glasskit-preset-saturation));
     -webkit-backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
     backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
-    background-color: var(--glasskit-preset-tint, transparent);
   }
 
   /* The stock dark nested filter uses opacity(0) and has no brightness term. */

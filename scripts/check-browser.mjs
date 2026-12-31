@@ -6,7 +6,21 @@ const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const css = process.argv[2];
 const previewUrl = process.env.PREVIEW_URL ?? 'http://127.0.0.1:4173/';
-const assetPath = (path) => new URL(path, previewUrl).pathname;
+const assetPath = path => new URL(path, previewUrl).pathname;
+const defaults = JSON.parse(await readFile(new URL('../preset.json', import.meta.url), 'utf8'));
+const sameBlur = async (surface, blur) => assert.ok((await filter(surface)).startsWith(`blur(${blur}px)`));
+const filter = element => element.evaluate(node => getComputedStyle(node).backdropFilter || getComputedStyle(node).webkitBackdropFilter);
+const alpha = (surface, stop) => surface.evaluate((node, stop) => {
+  const context = node.ownerDocument.createElement('canvas').getContext('2d');
+  context.fillStyle = getComputedStyle(node).getPropertyValue(`--gl-card-glow-${stop}`);
+  context.fillRect(0, 0, 1, 1);
+  return Math.round(context.getImageData(0, 0, 1, 1).data[3] * 100 / 255);
+}, stop);
+const brightness = async (surface, mode) => {
+  const factor = mode === 'dark' ? 0.67 : 1;
+  const value = Number((await filter(surface)).match(/brightness\(([^)]+)/)?.[1]);
+  assert.ok(Math.abs(value - defaults.brightness * factor) < 1e-5);
+};
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
@@ -19,22 +33,35 @@ for (const engine of [chromium, webkit]) {
     const renderer = page.waitForResponse(response => new URL(response.url()).pathname === assetPath('canyon-flow/canyon-flow.js'));
     await page.goto(previewUrl);
     assert.equal((await renderer).status(), 200);
+    const lockedStyle = await page.evaluate(() => {
+      const fixture = document.createElement('section');
+      fixture.setAttribute('data-glasskit-preset', '');
+      fixture.style.setProperty('--glasskit-preset-blur', '99px');
+      fixture.innerHTML = '<article class="glass-card glass-card--glow"></article>';
+      document.body.append(fixture);
+      const styles = getComputedStyle(fixture.firstElementChild);
+      const result = styles.backdropFilter || styles.webkitBackdropFilter;
+      fixture.remove();
+      return result;
+    });
+    if (!(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches))) {
+      assert.ok(lockedStyle.startsWith(`blur(${defaults.blur}px)`));
+    }
     const frame = page.frameLocator('#preset-preview');
     const card = frame.locator('article').first();
     const nested = frame.locator('.glass-card--nested');
-    const filter = (element) => element.evaluate(node => getComputedStyle(node).backdropFilter || getComputedStyle(node).webkitBackdropFilter);
     if (await card.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches)) {
       assert.equal(await filter(card), "none");
       // Windows WebKit can report Reduce Transparency with no supported emulation API.
-      const stylesheet = await readFile(css ?? "dist/glasskit-preset.css", "utf8");
+      const stylesheet = await readFile("dist/configurator.css", "utf8");
       await (await page.locator('#preset-preview').elementHandle()).contentFrame().then(preset => preset.addStyleTag({ content: stylesheet
         .replaceAll("not all and (prefers-reduced-transparency: reduce)", "all")
         .replaceAll("(prefers-reduced-transparency: reduce)", "(min-width: 100000px)") }));
       console.log(`${engine.name()} reduced transparency passed; simulating the glass preference`);
     }
-    assert.match(await filter(card), /^blur\(10px\).*brightness\(1\.2\).*saturate\(1\.5\)/);
-    assert.match(await filter(nested), /^blur\(2\.5px\)/);
-    assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /15%|0\.15/);
+    await sameBlur(card, defaults.blur);
+    await sameBlur(nested, defaults['nested-blur']);
+    await brightness(card, 'light');
     const stock = page.frameLocator('#stock-preview').locator('article').first();
     assert.deepEqual(await stock.evaluate(node => [...node.ownerDocument.styleSheets].map(sheet => new URL(sheet.href).pathname)),
       ['dist/stock.css', 'canyon-flow/canyon-flow.css', 'showcase.css'].map(assetPath));
@@ -45,35 +72,23 @@ for (const engine of [chromium, webkit]) {
     const stockTint = page.frameLocator('#stock-preview').locator('.tint');
     const presetTint = frame.locator('.tint');
     const background = (element) => element.evaluate(node => getComputedStyle(node).backgroundColor);
-    for (const stops of [[15, 9, 4, 0], [18, 12, 7, 3]]) {
-      for (const [surface, blur] of [[card, 10], [compactCard, 5], [nested, 2.5]]) {
-        const glow = await surface.evaluate(node => {
-          const style = getComputedStyle(node);
-          const canvas = node.ownerDocument.createElement('canvas');
-          canvas.width = canvas.height = 1;
-          const context = canvas.getContext('2d');
-          const alpha = ['top', 'mid', 'low', 'bottom'].map(stop => {
-            context.clearRect(0, 0, 1, 1);
-            context.fillStyle = style.getPropertyValue(`--gl-card-glow-${stop}`);
-            context.fillRect(0, 0, 1, 1);
-            return Math.round(context.getImageData(0, 0, 1, 1).data[3] * 100 / 255);
-          });
-          return { alpha, image: style.backgroundImage };
-        });
-        assert.deepEqual(glow.alpha, stops);
-        assert.match(glow.image, /\) 0%, .*\) 25%, .*\) 55%, .*\) 100%\)/);
-        assert.match(await filter(surface), new RegExp(`^blur\\(${blur}px\\)`));
+    for (const mode of ['light', 'dark']) {
+      for (const [surface, blur] of [[card, defaults.blur], [compactCard, defaults['compact-blur']], [nested, defaults['nested-blur']]]) {
+        for (const stop of ['top', 'mid', 'low', 'bottom']) {
+          assert.equal(await alpha(surface, stop), defaults[`${mode}-${stop}`]);
+        }
+        assert.match(await surface.evaluate(node => getComputedStyle(node).backgroundImage), /\) 0%, .*\) 25%, .*\) 55%, .*\) 100%\)/);
+        await sameBlur(surface, blur);
       }
       assert.equal(await background(stockTint), 'rgba(56, 138, 122, 0.14)');
       assert.equal(await background(presetTint), await background(stockTint));
-      const opposite = stops[0] === 15 ? 'dark' : 'light';
+      const opposite = mode === 'light' ? 'dark' : 'light';
       await card.evaluate((node, theme) => { node.dataset.theme = theme; }, opposite);
-      assert.match(await filter(card), opposite === 'dark' ? /brightness\(0\.804\)/ : /brightness\(1\.2\)/);
-      assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage),
-        opposite === 'dark' ? /18%|0\.18/ : /15%|0\.15/);
+      await brightness(card, opposite);
+      assert.equal(await alpha(card, 'top'), defaults[`${opposite}-top`]);
       await card.evaluate(node => { delete node.dataset.theme; });
       await compact.click();
-      assert.match(await filter(card), /^blur\(5px\)/);
+      await sameBlur(card, defaults['compact-blur']);
       await compact.click();
       await theme.click();
     }
@@ -81,9 +96,9 @@ for (const engine of [chromium, webkit]) {
     await page.locator('#blur').fill('14');
     assert.match(await filter(card), /^blur\(14px\)/);
     assert.equal(await filter(stock), stockFilter);
-    await page.locator('#blur').fill('10');
+    await page.locator('#blur').fill(String(defaults.blur));
     await page.getByRole('button', { name: 'Dark theme' }).click();
-    assert.match(await filter(card), /brightness\(0\.804\)/);
+    await brightness(card, 'dark');
     assert.equal(await stock.evaluate(node => node.ownerDocument.documentElement.dataset.theme), 'dark');
     assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-white').trim()), '100%');
     assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-shade').trim()), 'transparent');
@@ -93,18 +108,24 @@ for (const engine of [chromium, webkit]) {
     });
     assert.deepEqual(await backdrop(card), await backdrop(stock));
     assert.notEqual((await backdrop(stock))[1], 'none');
-    assert.equal(await page.locator('#top').inputValue(), '18');
+    assert.equal(await page.locator('#top').inputValue(), String(defaults['dark-top']));
     await page.locator('#top').fill('32');
     await page.locator('#saturation').fill('175');
     assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /32%|0\.32/);
     assert.match(await filter(card), /saturate\(1\.75\)/);
     await page.getByRole('button', { name: 'Dark theme' }).click();
-    assert.equal(await page.locator('#top').inputValue(), '15');
+    assert.equal(await page.locator('#top').inputValue(), String(defaults['light-top']));
     await page.getByRole('button', { name: 'Dark theme' }).click();
     assert.equal(await page.locator('#top').inputValue(), '32');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export preset.json' }).click();
+    const exported = await download;
+    assert.equal(exported.suggestedFilename(), 'preset.json');
+    assert.deepEqual(JSON.parse(await readFile(await exported.path(), 'utf8')),
+      { ...defaults, 'dark-top': 32, saturation: 175 });
     await page.getByRole('button', { name: 'Reset tuning' }).click();
-    assert.equal(await page.locator('#top').inputValue(), '18');
-    assert.match(await filter(card), /saturate\(1\.5\)/);
+    assert.equal(await page.locator('#top').inputValue(), String(defaults['dark-top']));
+    assert.ok((await filter(card)).includes(`saturate(${defaults.saturation / 100})`));
     await page.getByLabel('View', { exact: true }).selectOption('stock');
     assert.equal(await page.locator('#preset-preview').isVisible(), false);
     assert.equal(await page.locator('#stock-preview').isVisible(), true);
@@ -112,18 +133,18 @@ for (const engine of [chromium, webkit]) {
     await page.getByLabel('Preview width', { exact: true }).selectOption('phone');
     assert.equal((await page.locator('#glasskit-preset').boundingBox()).width, 390);
     assert.equal((await page.locator('#stock-preview').boundingBox()).width, 390);
-    assert.match(await filter(card), /^blur\(5px\)/);
+    await sameBlur(card, defaults['compact-blur']);
     await page.getByLabel('Preview width', { exact: true }).selectOption('actual');
     assert.equal(await card.evaluate(node => node.ownerDocument.defaultView.innerWidth),
       await page.locator('#glasskit-preset').evaluate(node => node.clientWidth));
     await page.getByLabel('Preview width', { exact: true }).selectOption('auto');
-    assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /18%|0\.18/);
+    assert.equal(await alpha(card, 'top'), defaults['dark-top']);
     await page.getByText('Compact controls').click();
-    assert.match(await filter(card), /^blur\(5px\)/);
+    await sameBlur(card, defaults['compact-blur']);
     await page.getByText('Compact controls').click();
     await page.setViewportSize({ width: 320, height: 720 });
     await page.waitForFunction(() => document.querySelector('#preset-preview').contentWindow.innerWidth <= 320);
-    assert.match(await filter(card), /^blur\(5px\)/);
+    await sameBlur(card, defaults['compact-blur']);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     const trigger = frame.getByRole('button', { name: 'Open details' });
     await trigger.focus();
