@@ -22,6 +22,14 @@ Open the [local configurator](http://127.0.0.1:4173/) to tune the glass on the c
 
 Use the [comparison page](http://127.0.0.1:4173/compare.html) to verify the same fixtures with clean upstream GlassKit and the preset. Compare both themes and densities, and use Phone or Actual width to check the responsive layout.
 
+## Version bubble
+
+Show the application's own semantic version as `@forbish - vMAJOR.MINOR.PATCH`. Use the version of the interface being served. Never substitute a Git hash, build number, fourth numeric component or library version. For an unversioned app, establish its own version before displaying the bubble.
+
+The configurator ships with GlassKitPreset. The build renders the footer in `dist/index.html` from the version in `package.json`. The browser check verifies the rendered text.
+
+Keep the bubble centred about 16px above the page bottom, clear of the safe area. On tall screens, let empty space grow above it. On long pages, place it after the content without covering controls.
+
 ## Visual settings
 
 Set `data-theme="light"` or `data-theme="dark"` on the document. Use `data-density="compact"` for compact controls and card blur. Cards use a readable fallback under reduced transparency, forced colours or unavailable backdrop filtering.
@@ -53,7 +61,7 @@ The comparison uses [Canyon Flow](https://github.com/forbish/dynamic-backgrounds
 
 ## Host the showcase under a subpath
 
-Copy the contents of `showcase/` into the destination directory. Put `stock.css`, `glasskit-preset.css` and `configurator.css` in a `dist/` directory beside its `index.html`. Open the destination URL with its trailing slash. Assets resolve relative to that directory, including those inside the comparison frames.
+Copy the contents of `showcase/` into the destination directory. Replace the template `index.html` with the generated `dist/index.html`. Put `stock.css`, `glasskit-preset.css` and `configurator.css` in a `dist/` directory beside its `index.html`. Open the destination URL with its trailing slash. Assets resolve relative to that directory, including those inside the comparison frames.
 
 To rehearse the layout locally, start the preview with `PREVIEW_BASE_PATH=/glasskit-preset/` and point `PREVIEW_URL` at the full matching URL when running the browser checks.
 
@@ -71,4 +79,6 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 
 Run `npm run build` and commit the generated `dist/glasskit-preset.css` with the release version. Both MIT notices are embedded. The tagged file must match the CSS in the tested archive. Dependency update PRs still change only the pin. Refresh the CDN snapshot in the release PR.
 
-Update the README link to the exact owner, repository and tag. Generate the corresponding integrity value with `node -p "'sha384-' + require('crypto').createHash('sha384').update(require('fs').readFileSync('dist/glasskit-preset.css')).digest('base64')"`. Verify the jsDelivr response against the archive after publication.
+Keep the repository URL in `package.json` and the CDN link in the README aligned with the owner, repository and release tag. Generate the corresponding integrity value with `node -p "'sha384-' + require('crypto').createHash('sha384').update(require('fs').readFileSync('dist/glasskit-preset.css')).digest('base64')"`. After committing, rebuild, pack and run `npm run check:release` before tagging. This checks the committed CSS, archive, README version and integrity together. Verify the jsDelivr response against the archive after publication.
+
+Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.

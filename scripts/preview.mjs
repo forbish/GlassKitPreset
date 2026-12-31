@@ -7,11 +7,12 @@ if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(basePath)) {
 }
 
 const files = new Map([
-  ['/', ['showcase/index.html', 'text/html']],
+  ['/', ['dist/index.html', 'text/html']],
   ['/showcase.css', ['showcase/showcase.css', 'text/css']],
   ['/showcase.js', ['showcase/showcase.js', 'text/javascript']],
   ['/compare.html', ['showcase/compare.html', 'text/html']],
   ['/configurator.js', ['showcase/configurator.js', 'text/javascript']],
+  ['/fields.mjs', ['showcase/fields.mjs', 'text/javascript']],
   ['/tuning.js', ['showcase/tuning.js', 'text/javascript']],
   ['/gradient-ribbons/gradient-ribbons.css', ['showcase/gradient-ribbons/gradient-ribbons.css', 'text/css']],
   ['/gradient-ribbons/background.js', ['showcase/gradient-ribbons/background.js', 'text/javascript']],

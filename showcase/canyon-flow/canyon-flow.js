@@ -351,6 +351,11 @@ SOFTWARE.
     });
   }
 
+  // Local control for the standalone showcase.
+  host.addEventListener("wallpaper:pause", (event) => {
+    paused = event.detail;
+    refresh();
+  });
   if (initialConfig) configure(initialConfig);
   shuffle();
   host.append(canvas);

@@ -1,5 +1,6 @@
-import { mountTuning } from './tuning.js';
+import { mountTuning, mountMotion } from './tuning.js';
 
+mountMotion(() => [document.querySelector('.gradient-ribbons')]);
 const root = document.documentElement;
 const refreshTuning = mountTuning(document.querySelector('[data-glasskit-preset]'));
 const heading = document.getElementById('gradient-heading');

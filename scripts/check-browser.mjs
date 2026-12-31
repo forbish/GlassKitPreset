@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { fields } from '../showcase/fields.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
@@ -21,6 +22,39 @@ const brightness = async (surface, mode) => {
   const value = Number((await filter(surface)).match(/brightness\(([^)]+)/)?.[1]);
   assert.ok(Math.abs(value - defaults.brightness * factor) < 1e-5);
 };
+async function checkFields(page) {
+  const names = await page.locator('#tuning input[type=range]').evaluateAll(inputs =>
+    inputs.flatMap(input => input.hasAttribute('data-stop') ? ['light-' + input.id, 'dark-' + input.id] : [input.id]));
+  assert.deepEqual(names.sort(), Object.keys(fields).sort());
+}
+
+async function checkParity(browser, html) {
+  const results = [];
+  for (const path of [css || 'dist/glasskit-preset.css', 'dist/configurator.css']) {
+    const fixture = await browser.newPage({ reducedMotion: 'reduce' });
+    await fixture.setContent('<main data-glasskit-preset>' + html + '</main>');
+    await fixture.addStyleTag({ path });
+    const snapshots = [];
+    for (const width of [1200, 390]) {
+      await fixture.setViewportSize({ width, height: 800 });
+      for (const theme of ['light', 'dark']) {
+        snapshots.push(await fixture.evaluate(theme => {
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('.tint').style.setProperty('--glasskit-preset-tint', 'rgb(56 138 122 / 14%)');
+          return [...document.querySelectorAll('article, .glass-card--nested, aside')].map(node => {
+            const style = getComputedStyle(node);
+            return [style.backgroundImage, style.backgroundColor, style.opacity, style.boxShadow,
+              style.backdropFilter || style.webkitBackdropFilter, style.getPropertyValue('--gl-in-glass-white')];
+          });
+        }, theme));
+      }
+    }
+    await fixture.close();
+    results.push(snapshots);
+  }
+  assert.deepEqual(results[0], results[1], 'Packaged and interactive defaults differ');
+}
+
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
@@ -33,6 +67,8 @@ for (const engine of [chromium, webkit]) {
     const renderer = page.waitForResponse(response => new URL(response.url()).pathname === assetPath('canyon-flow/canyon-flow.js'));
     await page.goto(new URL("compare.html", previewUrl).href);
     assert.equal((await renderer).status(), 200);
+    await checkFields(page);
+    await checkParity(browser, await page.locator('#examples').innerHTML());
     const lockedStyle = await page.evaluate(() => {
       const fixture = document.createElement('section');
       fixture.setAttribute('data-glasskit-preset', '');
@@ -191,19 +227,30 @@ for (const engine of [chromium, webkit]) {
     }
     const editor = await browser.newPage({ viewport: { width: 320, height: 850 }, reducedMotion: 'reduce' });
     await editor.emulateMedia({ colorScheme: 'light' });
+    await editor.addInitScript(() => {
+      if (!localStorage.getItem('glasskit-preset-theme')) localStorage.setItem('glasskit-preset-theme', 'invalid');
+    });
     await editor.goto(previewUrl);
     const exportButton = editor.getByRole('button', { name: 'Export preset.json' });
     await exportButton.waitFor();
+    await checkFields(editor);
+    assert.equal(await editor.locator('#motion').isVisible(), false);
     assert.equal(await editor.locator('iframe').count(), 0);
     assert.equal(await editor.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.equal(await editor.getByRole('heading', { level: 1 }).innerText(), 'GlassKit Preset Configurator');
     assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'light');
     assert.notEqual(await editor.locator('.gradient-ribbons').evaluate(node => getComputedStyle(node).backgroundImage), 'none');
     const version = require('../package.json').version;
-    assert.equal(await editor.locator('.signature span').textContent(), '- v' + version + '.0');
+    assert.match(version, /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/);
+    assert.equal((await editor.locator('.signature').textContent()).trim().replace(/\s+/g, ' '), '@forbish - v' + version);
     assert.equal(await editor.locator('header .github').getAttribute('href'), 'https://github.com/forbish/GlassKitPreset');
     assert.equal(await editor.locator('.signature a').getAttribute('href'), 'https://github.com/forbish');
     const panel = editor.locator('#tuning');
+    await editor.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const mobileFooter = await editor.locator('.signature').boundingBox();
+    const controls = await panel.boundingBox();
+    assert.ok(mobileFooter.y > controls.y + controls.height);
+    assert.ok(Math.abs(850 - mobileFooter.y - mobileFooter.height - 16) < 1);
     const header = editor.locator('.configurator-header');
     await sameBlur(header, defaults['compact-blur']);
     await sameBlur(panel, defaults['compact-blur']);
@@ -254,6 +301,23 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await height(exportButton), await height(switcher));
     const bubble = await editor.locator('.signature').boundingBox();
     assert.ok(Math.abs(1100 - bubble.y - bubble.height - 16) < 1);
+    await editor.emulateMedia({ reducedMotion: 'no-preference' });
+    await editor.getByRole('button', { name: 'Pause background' }).click();
+    await editor.getByRole('button', { name: 'Resume background' }).click();
+
+    await editor.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
+    });
+    await editor.reload();
+    assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
+    await switcher.click();
+    assert.equal(await switcher.getAttribute('aria-pressed'), 'false');
+    await editor.route('**/dist/configurator.css', route => route.abort());
+    for (const path of ['./', 'compare.html']) {
+      await editor.goto(new URL(path, previewUrl).href);
+      await editor.getByRole('alert').waitFor();
+      assert.ok(await exportButton.isDisabled());
+    }
     console.log(`${engine.name()} passed`);
   } finally {
     await browser.close();

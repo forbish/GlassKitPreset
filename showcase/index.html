@@ -6,7 +6,10 @@
   const light = matchMedia('(prefers-color-scheme: light)');
   const systemTheme = () => light.matches ? 'light' : 'dark';
   let preference;
-  try { preference = localStorage.getItem('glasskit-preset-theme'); } catch {}
+  try {
+    const saved = localStorage.getItem('glasskit-preset-theme');
+    if (saved === 'light' || saved === 'dark') preference = saved;
+  } catch {}
   document.documentElement.dataset.theme = preference || systemTheme();
 </script>
 <title>GlassKit Preset Configurator</title>
@@ -39,6 +42,9 @@
       <a class="github repo glass-btn glass-btn--auto glass-btn--sm glass-btn--secondary" href="https://github.com/forbish/GlassKitPreset" aria-label="GlassKitPreset on GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true"><g id="github-mark"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></g></svg>GitHub
       </a>
+      <button type="button" class="glass-pill" id="motion" aria-label="Pause background" title="Pause background" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14m8-14v14"/><path class="play" d="M7 4v16l12-8Z"/></svg>
+      </button>
       <button type="button" class="glass-pill" id="theme" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
@@ -52,21 +58,21 @@
       <section class="glass-card glass-card--glow tuning-group" aria-labelledby="surface-heading">
         <h2 id="surface-heading">Surface</h2>
         <div class="tuning-controls">
-          <div class="tuning-control"><label class="glass-label" for="blur">Desktop blur</label><input class="glass-range" id="blur" type="range" min="0" max="40" data-unit="px"></div>
-          <div class="tuning-control"><label class="glass-label" for="compact-blur">Compact blur</label><input class="glass-range" id="compact-blur" type="range" min="0" max="24" step="0.5" data-unit="px"></div>
-          <div class="tuning-control"><label class="glass-label" for="nested-blur">Nested compact blur</label><input class="glass-range" id="nested-blur" type="range" min="0" max="16" step="0.5" data-unit="px"></div>
-          <div class="tuning-control"><label class="glass-label" for="brightness">Brightness multiplier</label><input class="glass-range" id="brightness" type="range" min="0.5" max="2" step="0.01" data-unit=""></div>
-          <div class="tuning-control"><label class="glass-label" for="saturation">Saturation</label><input class="glass-range" id="saturation" type="range" min="0" max="300" data-unit="%"></div>
-          <div class="tuning-control"><label class="glass-label" for="edge">Edge light</label><input class="glass-range" id="edge" type="range" min="0" max="100" data-unit="%"></div>
+          <div class="tuning-control"><label class="glass-label" for="blur">Desktop blur</label><input class="glass-range" id="blur" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="compact-blur">Compact blur</label><input class="glass-range" id="compact-blur" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="nested-blur">Nested compact blur</label><input class="glass-range" id="nested-blur" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="brightness">Brightness multiplier</label><input class="glass-range" id="brightness" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="saturation">Saturation</label><input class="glass-range" id="saturation" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="edge">Edge light</label><input class="glass-range" id="edge" type="range"></div>
         </div>
       </section>
       <section class="glass-card glass-card--glow tuning-group" data-density="compact" aria-labelledby="gradient-heading">
         <h2 id="gradient-heading">Light gradient</h2>
         <div class="tuning-controls">
-          <div class="tuning-control"><label class="glass-label" for="top">Top opacity</label><input class="glass-range" id="top" type="range" min="0" max="100" data-unit="%" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="mid">Second stop opacity</label><input class="glass-range" id="mid" type="range" min="0" max="100" data-unit="%" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="low">Third stop opacity</label><input class="glass-range" id="low" type="range" min="0" max="100" data-unit="%" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="bottom">Bottom opacity</label><input class="glass-range" id="bottom" type="range" min="0" max="100" data-unit="%" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="top">Top opacity</label><input class="glass-range" id="top" type="range" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="mid">Second stop opacity</label><input class="glass-range" id="mid" type="range" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="low">Third stop opacity</label><input class="glass-range" id="low" type="range" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="bottom">Bottom opacity</label><input class="glass-range" id="bottom" type="range" data-stop></div>
         </div>
       </section>
     </div>
@@ -85,7 +91,7 @@
     <a class="github" href="https://github.com/forbish">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github-mark"/></svg>@forbish
     </a>
-    <span>- v1.0.0.0</span>
+    <span>- v{{version}}</span>
   </footer>
 </main>
 </body>
