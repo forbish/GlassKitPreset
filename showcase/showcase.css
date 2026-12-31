@@ -19,7 +19,7 @@ section > .glass-card { margin-block-end: .8rem; }
 .glass-input-group { margin-block: .8rem; }
 .tint { --glasskit-preset-tint: rgb(56 138 122 / 14%); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .glass-card--glow.tint {
+  :where(.preview-controls:not([data-glasskit-preset])) .glass-card--glow.tint {
     background-color: var(--gl-solid-surface-1, var(--glasskit-preset-tint));
   }
 }
@@ -44,3 +44,47 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
 @media (forced-colors: active) {
   .lane-preview .canyon-flow { display: none; }
 }
+
+.configurator { isolation: isolate; }
+.configurator-header,
+.tuning-heading,
+.tuning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+}
+.configurator-header,
+.tuning-heading { justify-content: space-between; }
+.configurator-header .glass-btn,
+.tuning-actions .glass-btn { width: auto; }
+.configurator-header { margin-bottom: 1rem; }
+.configurator-header h1 {
+  font-size: clamp(2rem, 6vw, 4rem);
+  overflow-wrap: anywhere;
+}
+.configurator #tuning { padding: clamp(.85rem, 3vw, 2rem); }
+.configurator #tuning input { max-inline-size: none; }
+.tuning-heading p { margin-bottom: 0; }
+.tuning-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.tuning-group { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); }
+.tuning-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .85rem 1.25rem;
+}
+.configurator .tuning-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .45rem;
+}
+.tuning-control .glass-range { grid-column: 1 / -1; grid-row: 2; margin: .7rem 0; }
+.tuning-control output { grid-column: 2; grid-row: 1; }
+@media (max-width: 640px) { .tuning-groups { grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .configurator .canyon-flow { display: none; } }

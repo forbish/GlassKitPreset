@@ -95,7 +95,7 @@ jobs:
           site="$RUNNER_TEMP/glasskit-site"
           mkdir -p "$site/dist"
           mkdir -p "$site/canyon-flow"
-          cp showcase/{index.html,showcase.css,showcase.js} "$site/"
+          cp showcase/{index.html,compare.html,showcase.css,showcase.js,configurator.js,tuning.js} "$site/"
           cp showcase/canyon-flow/{canyon-flow.css,canyon-flow.js,LICENSE} "$site/canyon-flow/"
           cp dist/{stock,glasskit-preset,configurator}.css "$site/dist/"
           test -f "$site/index.html"

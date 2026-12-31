@@ -18,7 +18,9 @@ npm run build
 npm run preview
 ```
 
-Open the [local showcase](http://127.0.0.1:4173) to compare the same controls with clean upstream GlassKit and the packaged wrapper. Theme and density apply to both columns. Use the view selector to inspect either column on its own. Fit mode scales a desktop viewport to fit each column. Phone mode caps each viewport at 390px. Actual width uses the available column width without scaling. The compact toggle lets you compare compact controls at any width. Adjust blur at each density, brightness, saturation, edge lighting and the four opacity stops for the active theme. The controls start from the packaged CSS values. Reset tuning returns to those defaults. Export preset.json from the configurator or edit the root manifest, then rebuild to change the consumer defaults.
+Open the [local configurator](http://127.0.0.1:4173/) to tune the glass on the controls themselves over Canyon Flow. Reset restores the manifest defaults. Export `preset.json` or edit the root manifest, then rebuild to change the consumer defaults.
+
+Use the [comparison page](http://127.0.0.1:4173/compare.html) to verify the same fixtures with clean upstream GlassKit and the preset. Compare both themes and densities, and use Phone or Actual width to check the responsive layout.
 
 ## Visual settings
 
@@ -33,7 +35,7 @@ Set `data-theme="light"` or `data-theme="dark"` on the document. Use `data-densi
 | Brightness and saturation | 1.2 times the surface baseline, 150% saturation |
 | Edge light | `inset 0 22px 30px -24px rgb(255 255 255 / 35%)` |
 
-The showcase applies its example tint to both comparison panes. The packaged stylesheet fixes the manifest values and excludes the configurator stylesheet.
+Set `--glasskit-preset-tint` on a glow card to add a consumer-chosen colour under the gradient, for example `--glasskit-preset-tint: rgb(56 138 122 / 14%);`. The tint defaults to transparent and is independent of `preset.json`. The showcase uses the same example tint in both comparison panes. The packaged stylesheet fixes the manifest values and excludes the configurator stylesheet.
 
 ## Check the build
 

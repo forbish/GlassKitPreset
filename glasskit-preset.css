@@ -19,6 +19,7 @@
       brightness(calc(var(--glasskit-preset-base-brightness) * var(--glasskit-preset-brightness))) saturate(var(--glasskit-preset-saturation));
     -webkit-backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
     backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
+    background-color: var(--glasskit-preset-tint, transparent);
   }
 
   /* The stock dark nested filter uses opacity(0) and has no brightness term. */

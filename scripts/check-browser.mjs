@@ -31,7 +31,7 @@ for (const engine of [chromium, webkit]) {
       });
     }
     const renderer = page.waitForResponse(response => new URL(response.url()).pathname === assetPath('canyon-flow/canyon-flow.js'));
-    await page.goto(previewUrl);
+    await page.goto(new URL("compare.html", previewUrl).href);
     assert.equal((await renderer).status(), 200);
     const lockedStyle = await page.evaluate(() => {
       const fixture = document.createElement('section');
@@ -39,13 +39,22 @@ for (const engine of [chromium, webkit]) {
       fixture.style.setProperty('--glasskit-preset-blur', '99px');
       fixture.innerHTML = '<article class="glass-card glass-card--glow"></article>';
       document.body.append(fixture);
-      const styles = getComputedStyle(fixture.firstElementChild);
-      const result = styles.backdropFilter || styles.webkitBackdropFilter;
+      const card = fixture.firstElementChild;
+      const untinted = getComputedStyle(card).backgroundColor;
+      card.style.setProperty('--glasskit-preset-tint', 'rgb(72 92 160 / 20%)');
+      const styles = getComputedStyle(card);
+      const result = {
+        untinted,
+        tinted: styles.backgroundColor,
+        filter: styles.backdropFilter || styles.webkitBackdropFilter,
+      };
       fixture.remove();
       return result;
     });
     if (!(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches))) {
-      assert.ok(lockedStyle.startsWith(`blur(${defaults.blur}px)`));
+      assert.equal(lockedStyle.untinted, 'rgba(0, 0, 0, 0)');
+      assert.equal(lockedStyle.tinted, 'rgba(72, 92, 160, 0.2)');
+      assert.ok(lockedStyle.filter.startsWith(`blur(${defaults.blur}px)`));
     }
     const frame = page.frameLocator('#preset-preview');
     const card = frame.locator('article').first();
@@ -165,7 +174,7 @@ for (const engine of [chromium, webkit]) {
       await page.emulateMedia({ forcedColors: 'active' });
       for (const dark of [true, false]) {
         assert.equal(await theme.getAttribute('aria-pressed'), String(dark));
-        for (const surface of [card, compactCard, nested]) {
+        for (const surface of [card, compactCard, nested, presetTint]) {
           assert.equal(await filter(surface), 'none');
           const alpha = await surface.evaluate(node => {
             const canvas = node.ownerDocument.createElement('canvas');
@@ -180,6 +189,30 @@ for (const engine of [chromium, webkit]) {
         await theme.click();
       }
     }
+    const editor = await browser.newPage({ viewport: { width: 320, height: 850 }, reducedMotion: 'reduce' });
+    await editor.goto(previewUrl);
+    const exportButton = editor.getByRole('button', { name: 'Export preset.json' });
+    await exportButton.waitFor();
+    assert.equal(await editor.locator('iframe').count(), 0);
+    assert.equal(await editor.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.notEqual(await editor.locator('.canyon-flow').evaluate(node => getComputedStyle(node).backgroundImage), 'none');
+    const panel = editor.locator('#tuning');
+    const slider = editor.locator('#blur');
+    assert.equal(await slider.inputValue(), String(defaults.blur));
+    await slider.fill('14');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(), '15');
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).getPropertyValue('--glasskit-preset-blur').trim()), '15px');
+    await editor.getByRole('button', { name: 'Dark theme' }).click();
+    assert.equal(await editor.getByRole('heading', { name: 'Dark gradient' }).count(), 1);
+    assert.equal(await editor.locator('#top').inputValue(), String(defaults['dark-top']));
+    const exportEvent = editor.waitForEvent('download');
+    await exportButton.click();
+    const editorDownload = await exportEvent;
+    assert.equal(editorDownload.suggestedFilename(), 'preset.json');
+    assert.deepEqual(JSON.parse(await readFile(await editorDownload.path(), 'utf8')), { ...defaults, blur: 15 });
+    await editor.getByRole('button', { name: 'Reset tuning' }).click();
+    assert.equal(await slider.inputValue(), String(defaults.blur));
     console.log(`${engine.name()} passed`);
   } finally {
     await browser.close();
