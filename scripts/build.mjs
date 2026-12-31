@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { compilePreset } from './preset.mjs';
+import { qualifiedPin } from './glasskit-pin.mjs';
 
 const root = new URL('../', import.meta.url);
-const pin = JSON.parse(readFileSync(new URL('glasskit.json', root)));
+const pin = qualifiedPin(JSON.parse(readFileSync(new URL('glasskit-pin.json', root))).commit);
 const checkout = process.argv[2] ?? fileURLToPath(new URL('../GlassKit/', root));
 const git = (...args) => execFileSync('git', ['-C', checkout, ...args]);
 assert.equal(git('rev-parse', `${pin.commit}^{tree}`).toString().trim(), pin.tree);
@@ -34,3 +35,5 @@ for (const [file, content] of [
 ]) {
   writeFileSync(new URL(`dist/${file}`, root), content);
 }
+
+writeFileSync(new URL('glasskit.json', root), JSON.stringify(pin, null, 2) + '\n');

@@ -7,11 +7,11 @@ The bundled GlassKit fork includes four control fixes:
 - Backdrop filter removal in reduced-transparency mode
 - Select picker indicator and placeholder handling
 
-The [dependency manifest](glasskit.json) records the exact fork revision. The built package includes the GlassKit MIT licence.
+The [dependency pin](glasskit-pin.json) records the exact fork revision. The built package includes the GlassKit MIT licence.
 
 ## Compare with stock GlassKit
 
-Use Node.js 24 and a local GlassKit checkout containing the revisions in the dependency manifest. The build looks for a sibling directory named `GlassKit` by default. Pass another checkout path with `npm run build -- <path>`.
+Use Node.js 24 and a local GlassKit checkout containing the revisions in the qualification record. The build looks for a sibling directory named `GlassKit` by default. Pass another checkout path with `npm run build -- <path>`.
 
 ```sh
 npm run build
@@ -45,7 +45,7 @@ Restore the previously verified package version or stylesheet in the consumer. W
 
 For browser smoke tests, run `npm ci` and `node node_modules/playwright-core/cli.js install chromium webkit`. Start the preview, then run `node scripts/check-browser.mjs`. Set `PREVIEW_URL` for an alternate loopback port.
 
-The [CI workflow](.github/workflows/ci.yml) fetches both exact Git objects from the public fork, builds the CSS, checks the package, then runs the browser comparison with the stylesheet extracted from the tarball. The Renovate policy covers npm tooling and GitHub Actions. Update the GlassKit commit, tree, stock commit and version together through review, then rerun the comparison.
+The [CI workflow](.github/workflows/ci.yml) fetches both exact Git objects from the public fork, builds the CSS, checks the package, then runs the browser comparison with the stylesheet extracted from the tarball. Renovate can propose a GlassKit integration SHA. The build derives the full package manifest from the approved tuple.
 
 The comparison uses [Canyon Flow](https://github.com/forbish/dynamic-backgrounds/tree/7fdfe02e99c2db283dc825c6485a53397ad82d5d/canyon-flow) from Dynamic Backgrounds. Both panes use the same seeded Estuary scene. The local copy includes its MIT licence. The animation respects reduced motion and falls back to its CSS gradient without WebGL. It is used only in the showcase.
 
@@ -56,3 +56,11 @@ Copy the contents of `showcase/` into the destination directory. Put `stock.css`
 To rehearse the layout locally, start the preview with `PREVIEW_BASE_PATH=/glasskit-preset/` and point `PREVIEW_URL` at the full matching URL when running the browser checks.
 
 For a fork, enable GitHub Actions as the Pages source and protect its default branch. The workflow publishes the tested configurator from that branch. Fork users can also build and preview without deploying Pages.
+
+## Update the GlassKit pin
+
+The qualification record lists exact revisions that have passed integration qualification. Review and land any additions to that record separately, ahead of a pin change. A branch tip alone cannot qualify a revision. CI checks proposed pins against the qualification record on the PR base.
+
+Run `node scripts/glasskit-pin.mjs <full-commit>` to inspect the complete package manifest for an approved revision. An already-current commit prints nothing. Build and test both revisions from fresh package installs, record each distribution digest, and review the visual and accessibility comparison before accepting an update. The former approved commit remains available for rollback through the same command.
+
+Renovate tracks the integration branch as a reviewed digest update in glasskit-pin.json. Qualification controls the version, integration tree and stock commit together. Unqualified tips can appear in proposed PRs and fail the build before CSS generation.

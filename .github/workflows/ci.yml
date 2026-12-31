@@ -23,11 +23,43 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
+      - name: Check pin against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node scripts/glasskit-pin.mjs --resolve > "$RUNNER_TEMP/proposed-glasskit.json"
+          if git cat-file -e "$BASE_SHA:qualified-glasskit.json"; then
+            git show "$BASE_SHA:qualified-glasskit.json" > "$RUNNER_TEMP/qualified-glasskit.json"
+            git show "$BASE_SHA:scripts/glasskit-pin.mjs" > "$RUNNER_TEMP/glasskit-pin.mjs"
+            if ! git diff --quiet "$BASE_SHA" HEAD -- glasskit-pin.json; then
+              [[ "$(git diff --name-only "$BASE_SHA" HEAD)" == glasskit-pin.json ]]
+            fi
+            PIN_POLICY="$RUNNER_TEMP/glasskit-pin.mjs" PIN_APPROVALS="$RUNNER_TEMP/qualified-glasskit.json" \
+              node --input-type=module -e '
+                import { readFileSync } from "node:fs";
+                import { pathToFileURL } from "node:url";
+                const { verifyPin, verifyQualificationHistory } = await import(pathToFileURL(process.env.PIN_POLICY));
+                verifyPin(JSON.parse(readFileSync(process.argv[1])), process.env.PIN_APPROVALS);
+                verifyQualificationHistory(process.env.PIN_APPROVALS, "qualified-glasskit.json");
+              ' "$RUNNER_TEMP/proposed-glasskit.json"
+          else
+            git show "$BASE_SHA:glasskit.json" > "$RUNNER_TEMP/base-glasskit.json"
+            node --input-type=module -e '
+              import assert from "node:assert/strict";
+              import { readFileSync } from "node:fs";
+              const [base, proposed] = process.argv.slice(1).map(file => JSON.parse(readFileSync(file)));
+              assert.deepEqual(proposed, base);
+            ' "$RUNNER_TEMP/base-glasskit.json" "$RUNNER_TEMP/proposed-glasskit.json"
+          fi
+
       - name: Build from pinned GlassKit
         shell: bash
         run: |
-          commit=$(node -p "require('./glasskit.json').commit")
-          stock=$(node -p "require('./glasskit.json').stockCommit")
+          commit=$(node -p "require('./glasskit-pin.json').commit")
+          stock=$(node scripts/glasskit-pin.mjs --resolve | node -pe "JSON.parse(require('fs').readFileSync(0)).stockCommit")
           [[ "$commit" =~ ^[0-9a-f]{40}$ && "$stock" =~ ^[0-9a-f]{40}$ ]]
           checkout="$RUNNER_TEMP/GlassKit"
           git init "$checkout"

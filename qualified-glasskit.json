@@ -1,0 +1,12 @@
+{
+  "3608e643838030758bee9af032df357ff244735e": {
+    "version": "1.52.0",
+    "tree": "b89641b4e3ff66bd8d3b0da48f5da15fe18252e7",
+    "stockCommit": "26cb0e90d3b7d2c9d2a5ad3bb10808d97bb49150"
+  },
+  "74b412d8d565a1e569c1febebe6cfd2109aa58b5": {
+    "version": "1.52.1",
+    "tree": "b91704c9465456c47c62db8c44a6320a2ec33a23",
+    "stockCommit": "bad6c458ac80516eb33eab69f3c2ba0aec3776b9"
+  }
+}
