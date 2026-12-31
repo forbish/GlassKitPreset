@@ -43,6 +43,7 @@ for (const frame of frames) {
     if (configured) {
       preset = controls;
       refreshTuning();
+      document.querySelector('#export').disabled = false;
     }
     const resize = new ResizeObserver(layoutPreviews);
     resize.observe(controls);
@@ -52,7 +53,7 @@ for (const frame of frames) {
   frame.srcdoc = `<!doctype html>
 <html lang="en" class="lane-preview">
 <meta charset="utf-8">
-<link rel="stylesheet" href="./dist/${configured ? 'glasskit-preset.css' : 'stock.css'}">
+<link rel="stylesheet" href="./dist/${configured ? 'configurator.css' : 'stock.css'}">
 <link rel="stylesheet" href="./canyon-flow/canyon-flow.css">
 <link rel="stylesheet" href="./showcase.css">
 <script defer src="./canyon-flow/canyon-flow.js"></script>
@@ -110,3 +111,21 @@ document.querySelector('#reset').addEventListener('click', () => {
   refreshTuning();
 });
 refreshTuning();
+document.querySelector('#export').addEventListener('click', () => {
+  const style = getComputedStyle(preset);
+  const manifest = {};
+  for (const input of tuning) {
+    const names = input.hasAttribute('data-stop')
+      ? ['light-' + input.id, 'dark-' + input.id]
+      : [input.id];
+    for (const name of names) {
+      manifest[name] = parseFloat(style.getPropertyValue(`--glasskit-preset-${name}`));
+    }
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' }));
+  const download = document.createElement('a');
+  download.href = url;
+  download.download = 'preset.json';
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});

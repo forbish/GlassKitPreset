@@ -14,6 +14,7 @@ const files = new Map([
   ['/canyon-flow/canyon-flow.js', ['showcase/canyon-flow/canyon-flow.js', 'text/javascript']],
   ['/dist/glasskit-preset.css', ['dist/glasskit-preset.css', 'text/css']],
   ['/dist/stock.css', ['dist/stock.css', 'text/css']],
+  ['/dist/configurator.css', ['dist/configurator.css', 'text/css']],
 ]);
 createServer(async (request, response) => {
   const [pathname] = request.url.split('?', 1);

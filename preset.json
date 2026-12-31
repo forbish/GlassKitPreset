@@ -1,0 +1,16 @@
+{
+  "blur": 10,
+  "compact-blur": 5,
+  "nested-blur": 2.5,
+  "brightness": 1.2,
+  "saturation": 150,
+  "edge": 35,
+  "light-top": 15,
+  "light-mid": 9,
+  "light-low": 4,
+  "light-bottom": 0,
+  "dark-top": 18,
+  "dark-mid": 12,
+  "dark-low": 7,
+  "dark-bottom": 3
+}

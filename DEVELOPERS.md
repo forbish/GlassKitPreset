@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-Open the [local showcase](http://127.0.0.1:4173) to compare the same controls with clean upstream GlassKit and the packaged wrapper. Theme and density apply to both columns. Use the view selector to inspect either column on its own. Fit mode scales a desktop viewport to fit each column. Phone mode caps each viewport at 390px. Actual width uses the available column width without scaling. The compact toggle lets you compare compact controls at any width. Adjust blur at each density, brightness, saturation, edge lighting and the four opacity stops for the active theme. The controls start from the packaged CSS values. Reset tuning returns to those defaults. To make a change for all consumers, edit the preset CSS and rebuild.
+Open the [local showcase](http://127.0.0.1:4173) to compare the same controls with clean upstream GlassKit and the packaged wrapper. Theme and density apply to both columns. Use the view selector to inspect either column on its own. Fit mode scales a desktop viewport to fit each column. Phone mode caps each viewport at 390px. Actual width uses the available column width without scaling. The compact toggle lets you compare compact controls at any width. Adjust blur at each density, brightness, saturation, edge lighting and the four opacity stops for the active theme. The controls start from the packaged CSS values. Reset tuning returns to those defaults. Export preset.json from the configurator or edit the root manifest, then rebuild to change the consumer defaults.
 
 ## Visual settings
 
@@ -33,7 +33,7 @@ Set `data-theme="light"` or `data-theme="dark"` on the document. Use `data-densi
 | Brightness and saturation | 1.2 times the surface baseline, 150% saturation |
 | Edge light | `inset 0 22px 30px -24px rgb(255 255 255 / 35%)` |
 
-Set `--glasskit-preset-tint` on a surface to add a project colour beneath the glow. The remaining `--glasskit-preset-*` properties let the showcase adjust the visual defaults.
+The showcase applies its example tint to both comparison panes. The packaged stylesheet fixes the manifest values and excludes the configurator stylesheet.
 
 ## Check the build
 
@@ -51,6 +51,8 @@ The comparison uses [Canyon Flow](https://github.com/forbish/dynamic-backgrounds
 
 ## Host the showcase under a subpath
 
-Copy the contents of `showcase/` into the destination directory. Put `stock.css` and `glasskit-preset.css` in a `dist/` directory beside its `index.html`. Open the destination URL with its trailing slash. Assets resolve relative to that directory, including those inside the comparison frames.
+Copy the contents of `showcase/` into the destination directory. Put `stock.css`, `glasskit-preset.css` and `configurator.css` in a `dist/` directory beside its `index.html`. Open the destination URL with its trailing slash. Assets resolve relative to that directory, including those inside the comparison frames.
 
 To rehearse the layout locally, start the preview with `PREVIEW_BASE_PATH=/glasskit-preset/` and point `PREVIEW_URL` at the full matching URL when running the browser checks.
+
+For a fork, enable GitHub Actions as the Pages source and protect its default branch. The workflow publishes the tested configurator from that branch. Fork users can also build and preview without deploying Pages.
