@@ -11,7 +11,7 @@ The [dependency pin](glasskit-pin.json) records the exact fork revision. The bui
 
 ## Compare with stock GlassKit
 
-Use Node.js 24 and a local GlassKit checkout containing the revisions in the qualification record. The build looks for a sibling directory named `GlassKit` by default. Pass another checkout path with `npm run build -- <path>`.
+Use Node.js 24 and a local GlassKit checkout containing the revisions in the packaged `glasskit.json` manifest. In a source checkout, `glasskit-pin.json` and `qualified-glasskit.json` identify those revisions. The build looks for a sibling directory named `GlassKit` by default. Pass another checkout path with `npm run build -- <path>`.
 
 ```sh
 npm run build
