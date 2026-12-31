@@ -22,3 +22,20 @@ dialog { max-inline-size: min(26rem, 85vw); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (max-width: 640px) { .comparison { grid-template-columns: 1fr; } }
+
+.comparison iframe { display: block; width: 100%; border: 0; transform-origin: top left; }
+.comparison > section { min-width: 0; overflow: hidden; }
+.lane-preview body { min-height: 0; }
+.preview-controls { display: flow-root; }
+
+.comparison[data-view="stock"], .comparison[data-view="alpine"] { grid-template-columns: minmax(0, 1fr); }
+#tuning { min-inline-size: 0; margin-block-end: 1rem; }
+#tuning .settings { margin-block: .5rem; }
+#tuning label { flex-wrap: wrap; }
+#tuning input { max-inline-size: 8rem; }
+.comparison[data-width="phone"] > section { width: 100%; max-width: 390px; margin-inline: auto; }
+
+.lane-preview body { isolation: isolate; }
+@media (forced-colors: active) {
+  .lane-preview .canyon-flow { display: none; }
+}

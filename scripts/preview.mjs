@@ -5,7 +5,10 @@ const files = new Map([
   ['/', ['showcase/index.html', 'text/html']],
   ['/showcase.css', ['showcase/showcase.css', 'text/css']],
   ['/showcase.js', ['showcase/showcase.js', 'text/javascript']],
+  ['/canyon-flow/canyon-flow.css', ['showcase/canyon-flow/canyon-flow.css', 'text/css']],
+  ['/canyon-flow/canyon-flow.js', ['showcase/canyon-flow/canyon-flow.js', 'text/javascript']],
   ['/dist/alpine-clear.css', ['dist/alpine-clear.css', 'text/css']],
+  ['/dist/stock.css', ['dist/stock.css', 'text/css']],
 ]);
 createServer(async (request, response) => {
   const file = files.get(request.url);
@@ -17,5 +20,5 @@ createServer(async (request, response) => {
     response.writeHead(503).end('Run npm run build before starting the preview.');
   }
 }).listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {
-  console.log(`Alpine Clear is available at http://127.0.0.1:${process.env.PORT ?? 4173}`);
+  console.log(`GlassKitPreset is available at http://127.0.0.1:${process.env.PORT ?? 4173}`);
 });
