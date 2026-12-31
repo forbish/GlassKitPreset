@@ -31,7 +31,7 @@ for (const engine of [chromium, webkit]) {
       });
     }
     const renderer = page.waitForResponse(response => new URL(response.url()).pathname === assetPath('canyon-flow/canyon-flow.js'));
-    await page.goto(previewUrl);
+    await page.goto(new URL("compare.html", previewUrl).href);
     assert.equal((await renderer).status(), 200);
     const lockedStyle = await page.evaluate(() => {
       const fixture = document.createElement('section');
@@ -39,13 +39,22 @@ for (const engine of [chromium, webkit]) {
       fixture.style.setProperty('--glasskit-preset-blur', '99px');
       fixture.innerHTML = '<article class="glass-card glass-card--glow"></article>';
       document.body.append(fixture);
-      const styles = getComputedStyle(fixture.firstElementChild);
-      const result = styles.backdropFilter || styles.webkitBackdropFilter;
+      const card = fixture.firstElementChild;
+      const untinted = getComputedStyle(card).backgroundColor;
+      card.style.setProperty('--glasskit-preset-tint', 'rgb(72 92 160 / 20%)');
+      const styles = getComputedStyle(card);
+      const result = {
+        untinted,
+        tinted: styles.backgroundColor,
+        filter: styles.backdropFilter || styles.webkitBackdropFilter,
+      };
       fixture.remove();
       return result;
     });
     if (!(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches))) {
-      assert.ok(lockedStyle.startsWith(`blur(${defaults.blur}px)`));
+      assert.equal(lockedStyle.untinted, 'rgba(0, 0, 0, 0)');
+      assert.equal(lockedStyle.tinted, 'rgba(72, 92, 160, 0.2)');
+      assert.ok(lockedStyle.filter.startsWith(`blur(${defaults.blur}px)`));
     }
     const frame = page.frameLocator('#preset-preview');
     const card = frame.locator('article').first();
@@ -74,6 +83,11 @@ for (const engine of [chromium, webkit]) {
     const background = (element) => element.evaluate(node => getComputedStyle(node).backgroundColor);
     for (const mode of ['light', 'dark']) {
       for (const [surface, blur] of [[card, defaults.blur], [compactCard, defaults['compact-blur']], [nested, defaults['nested-blur']]]) {
+        const layer = await surface.evaluate(node => {
+          const style = getComputedStyle(node);
+          return [style.getPropertyValue('--gl-in-glass-white').trim(), style.opacity];
+        });
+        assert.deepEqual(layer, [surface === nested ? '50%' : '100%', '1']);
         for (const stop of ['top', 'mid', 'low', 'bottom']) {
           assert.equal(await alpha(surface, stop), defaults[`${mode}-${stop}`]);
         }
@@ -100,7 +114,6 @@ for (const engine of [chromium, webkit]) {
     await page.getByRole('button', { name: 'Dark theme' }).click();
     await brightness(card, 'dark');
     assert.equal(await stock.evaluate(node => node.ownerDocument.documentElement.dataset.theme), 'dark');
-    assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-white').trim()), '100%');
     assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-shade').trim()), 'transparent');
     const backdrop = element => element.evaluate(node => {
       const terrain = node.ownerDocument.querySelector('.canyon-flow');
@@ -153,11 +166,15 @@ for (const engine of [chromium, webkit]) {
     await page.keyboard.press('Escape');
     assert.equal(await frame.getByRole('dialog').count(), 0);
     assert.equal(await trigger.evaluate(node => node.ownerDocument.activeElement === node), true);
+    await nested.evaluate(node => { node.ownerDocument.documentElement.dataset.surface = 'solid'; });
+    assert.equal(await filter(nested), 'none');
+    assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-white').trim()), '100%');
+    await nested.evaluate(node => { delete node.ownerDocument.documentElement.dataset.surface; });
     if (engine === chromium) {
       await page.emulateMedia({ forcedColors: 'active' });
       for (const dark of [true, false]) {
         assert.equal(await theme.getAttribute('aria-pressed'), String(dark));
-        for (const surface of [card, compactCard, nested]) {
+        for (const surface of [card, compactCard, nested, presetTint]) {
           assert.equal(await filter(surface), 'none');
           const alpha = await surface.evaluate(node => {
             const canvas = node.ownerDocument.createElement('canvas');
@@ -172,6 +189,54 @@ for (const engine of [chromium, webkit]) {
         await theme.click();
       }
     }
+    const editor = await browser.newPage({ viewport: { width: 320, height: 850 }, reducedMotion: 'reduce' });
+    await editor.goto(previewUrl);
+    const exportButton = editor.getByRole('button', { name: 'Export preset.json' });
+    await exportButton.waitFor();
+    assert.equal(await editor.locator('iframe').count(), 0);
+    assert.equal(await editor.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.equal(await editor.getByRole('heading', { level: 1 }).innerText(), 'GlassKit Preset Configurator');
+    assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'light');
+    assert.notEqual(await editor.locator('.gradient-ribbons').evaluate(node => getComputedStyle(node).backgroundImage), 'none');
+    const panel = editor.locator('#tuning');
+    const header = editor.locator('.configurator-header');
+    await sameBlur(header, defaults['compact-blur']);
+    await sameBlur(panel, defaults['compact-blur']);
+    await editor.setViewportSize({ width: 1200, height: 780 });
+    const slider = editor.locator('#blur');
+    const number = editor.getByRole('spinbutton', { name: 'Desktop blur px' });
+    assert.equal(await editor.getByRole('spinbutton').count(), 10);
+    assert.equal(await slider.inputValue(), String(defaults.blur));
+    await number.fill('14');
+    assert.equal(await slider.inputValue(), '14');
+    await sameBlur(header, 14);
+    await sameBlur(panel, 14);
+    await number.fill('41');
+    await number.blur();
+    assert.equal(await number.inputValue(), '14');
+    await slider.press('ArrowRight');
+    assert.equal(await number.inputValue(), '15');
+    assert.equal(await slider.inputValue(), '15');
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).getPropertyValue('--glasskit-preset-blur').trim()), '15px');
+    const switcher = editor.getByRole('button', { name: 'Dark mode' });
+    assert.equal((await switcher.textContent()).trim(), '');
+    assert.ok(await switcher.locator('.sun').isVisible());
+    assert.ok(await switcher.locator('.moon').isHidden());
+    await switcher.click();
+    assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
+    assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'dark');
+    assert.ok(await switcher.locator('.moon').isVisible());
+    assert.ok(await switcher.locator('.sun').isHidden());
+    assert.equal(await editor.getByRole('heading', { name: 'Dark gradient' }).count(), 1);
+    assert.equal(await editor.locator('#top').inputValue(), String(defaults['dark-top']));
+    const exportEvent = editor.waitForEvent('download');
+    await exportButton.click();
+    const editorDownload = await exportEvent;
+    assert.equal(editorDownload.suggestedFilename(), 'preset.json');
+    assert.deepEqual(JSON.parse(await readFile(await editorDownload.path(), 'utf8')), { ...defaults, blur: 15 });
+    await editor.getByRole('button', { name: 'Reset tuning' }).click();
+    assert.equal(await slider.inputValue(), String(defaults.blur));
+    assert.equal(await number.inputValue(), String(defaults.blur));
     console.log(`${engine.name()} passed`);
   } finally {
     await browser.close();

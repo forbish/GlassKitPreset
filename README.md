@@ -19,7 +19,7 @@ Use the CSS export from `@forbish/glasskit-preset` in your bundler or serve the 
 
 ## Customize a fork
 
-Open the [configurator](https://forbish.github.io/GlassKitPreset/), adjust the controls, and choose **Export preset.json**. Fork this repository and replace its root [preset.json](preset.json) with the export. Build the fork and use its generated stylesheet. The build fixes those values in the CSS. The editor and its tuning controls are only part of the showcase.
+Open the [configurator](https://forbish.github.io/GlassKitPreset/), adjust the controls, and choose **Export** to download `preset.json`. Fork this repository and replace its root [preset.json](preset.json) with the export. Build the fork and use its generated stylesheet. The build fixes those values in the CSS. The editor and its tuning controls are only part of the showcase.
 
 [Build and showcase instructions](DEVELOPERS.md)
 

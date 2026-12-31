@@ -94,8 +94,9 @@ jobs:
         run: |
           site="$RUNNER_TEMP/glasskit-site"
           mkdir -p "$site/dist"
-          mkdir -p "$site/canyon-flow"
-          cp showcase/{index.html,showcase.css,showcase.js} "$site/"
+          mkdir -p "$site/canyon-flow" "$site/gradient-ribbons"
+          cp showcase/gradient-ribbons/{background.js,gradient-ribbons.css,gradient-ribbons.js,LICENSE} "$site/gradient-ribbons/"
+          cp showcase/{index.html,compare.html,showcase.css,showcase.js,configurator.js,tuning.js} "$site/"
           cp showcase/canyon-flow/{canyon-flow.css,canyon-flow.js,LICENSE} "$site/canyon-flow/"
           cp dist/{stock,glasskit-preset,configurator}.css "$site/dist/"
           test -f "$site/index.html"
