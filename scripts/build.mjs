@@ -6,6 +6,8 @@ import { compilePreset } from './preset.mjs';
 import { qualifiedPin } from './glasskit-pin.mjs';
 
 const root = new URL('../', import.meta.url);
+const { version } = JSON.parse(readFileSync(new URL('package.json', root)));
+assert.match(version, /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/);
 const pin = qualifiedPin(JSON.parse(readFileSync(new URL('glasskit-pin.json', root))).commit);
 const checkout = process.argv[2] ?? fileURLToPath(new URL('../GlassKit/', root));
 const git = (...args) => execFileSync('git', ['-C', checkout, ...args]);
@@ -25,6 +27,8 @@ const base = Buffer.concat([Buffer.from(header), git('show', `${pin.commit}:glas
 const bundle = css => Buffer.concat([base, Buffer.from(`\n/* GlassKitPreset\n${wrapperLicense}\n*/\n${css}`)]);
 mkdirSync(new URL('dist/', root), { recursive: true });
 for (const [file, content] of [
+  ['index.html', readFileSync(new URL('showcase/index.html', root), 'utf8')
+    .replace('{{version}}', version)],
   ['glasskit-preset.css', bundle(locked)],
   ['configurator.css', bundle(interactive)],
   ['stock.css', Buffer.concat([

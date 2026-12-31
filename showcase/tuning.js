@@ -1,3 +1,28 @@
+import { fields, validValue } from './fields.mjs';
+
+export function mountMotion(hosts) {
+  const button = document.querySelector('#motion');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function sync() {
+    button.hidden = reduced.matches;
+    const paused = button.classList.contains('paused');
+    const label = paused ? 'Resume background' : 'Pause background';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    if (!button.querySelector('svg')) button.textContent = label;
+    for (const host of hosts()) {
+      host?.dispatchEvent(new CustomEvent('wallpaper:pause', { detail: paused }));
+    }
+  }
+  button.addEventListener('click', () => {
+    button.classList.toggle('paused');
+    sync();
+  });
+  reduced.addEventListener('change', sync);
+  sync();
+  return sync;
+}
+
 export function mountTuning(preset) {
   const root = document.documentElement;
   const tuning = [...document.querySelectorAll('#tuning input[type="range"]')];
@@ -6,17 +31,49 @@ export function mountTuning(preset) {
     if (field) field.value = input.value;
     else input.nextElementSibling.value = input.value + input.dataset.unit;
   }
-  const property = (input) => `--glasskit-preset-${input.hasAttribute('data-stop') ? root.dataset.theme + '-' : ''}${input.id}`;
+  const key = input => input.hasAttribute('data-stop') ? root.dataset.theme + '-' + input.id : input.id;
+  const property = input => '--glasskit-preset-' + key(input);
+
+  const exportButton = document.querySelector('#export');
+  const error = document.createElement('p');
+  error.setAttribute('role', 'alert');
+  document.querySelector('#tuning').prepend(error);
+
+  function readManifest() {
+    const style = getComputedStyle(preset);
+    const manifest = {};
+    for (const [name, [, , unit]] of Object.entries(fields)) {
+      const raw = style.getPropertyValue('--glasskit-preset-' + name).trim();
+      const number = raw.slice(0, raw.length - unit.length);
+      const value = Number(number);
+      if (!number || !raw.endsWith(unit) || !validValue(name, value)) {
+        exportButton.disabled = true;
+        error.hidden = false;
+        error.textContent = 'Preset settings could not be loaded. Reload this page before exporting.';
+        return null;
+      }
+      manifest[name] = value;
+    }
+    error.hidden = true;
+    exportButton.disabled = false;
+    return manifest;
+  }
 
   function refreshTuning() {
-    const style = getComputedStyle(preset);
+    const manifest = readManifest();
+    if (!manifest) return;
     for (const input of tuning) {
-      input.value = parseFloat(style.getPropertyValue(property(input)));
+      input.value = manifest[key(input)];
       display(input);
     }
   }
 
   for (const input of tuning) {
+    const [min, max, unit, step = 1] = fields[key(input)];
+    input.min = min;
+    input.max = max;
+    input.step = step;
+    input.dataset.unit = unit;
     if (input.parentElement.matches('.tuning-control')) {
       const field = document.createElement('input');
       field.type = 'number';
@@ -47,17 +104,9 @@ export function mountTuning(preset) {
     refreshTuning();
   });
   refreshTuning();
-  document.querySelector('#export').addEventListener('click', () => {
-    const style = getComputedStyle(preset);
-    const manifest = {};
-    for (const input of tuning) {
-      const names = input.hasAttribute('data-stop')
-        ? ['light-' + input.id, 'dark-' + input.id]
-        : [input.id];
-      for (const name of names) {
-        manifest[name] = parseFloat(style.getPropertyValue(`--glasskit-preset-${name}`));
-      }
-    }
+  exportButton.addEventListener('click', () => {
+    const manifest = readManifest();
+    if (!manifest) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' }));
     const download = document.createElement('a');
     download.href = url;
@@ -65,6 +114,5 @@ export function mountTuning(preset) {
     download.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  document.querySelector('#export').disabled = false;
   return refreshTuning;
 }

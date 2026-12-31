@@ -1,8 +1,9 @@
-import { mountTuning } from './tuning.js';
+import { mountTuning, mountMotion } from './tuning.js';
 
 const root = document.documentElement;
 const examples = document.querySelector('#examples');
 const frames = [...document.querySelectorAll('.comparison iframe')];
+const syncMotion = mountMotion(() => frames.map(frame => frame.contentDocument.querySelector('.canyon-flow')));
 let refreshTuning;
 
 function syncPreviews() {
@@ -38,6 +39,7 @@ for (const frame of frames) {
     const controls = frame.contentDocument.querySelector('.preview-controls');
     if (!controls) return;
     syncPreviews();
+    syncMotion();
     controls.append(examples.content.cloneNode(true));
     controls.querySelector('[data-open]').addEventListener('click', () => {
       controls.querySelector('dialog').showModal();

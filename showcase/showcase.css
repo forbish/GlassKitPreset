@@ -77,11 +77,13 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .configurator-header div { flex: 1; }
 .configurator-header h1 { font-size: clamp(1.3rem, 3.8vw, 2.35rem); }
 .configurator-header p { margin: .25rem 0 0; font-size: .95rem; }
-.configurator-header #theme { --gl-pill-size: 44px; flex: none; padding: 0; }
-.configurator-header #theme svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.configurator-header .glass-pill { --gl-pill-size: 44px; flex: none; padding: 0; }
+.configurator-header .glass-pill svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#motion[hidden], #motion .play, #motion.paused .pause { display: none; }
+#motion.paused .play { display: block; }
 [data-theme="light"] #theme .moon, [data-theme="dark"] #theme .sun { display: none; }
 @media (forced-colors: none) {
-  .configurator-header #theme:not(:hover) { background-image: var(--gl-gloss-droplet); }
+  .configurator-header .glass-pill:not(:hover) { background-image: var(--gl-gloss-droplet); }
 }
 .tuning-actions { justify-content: space-between; margin-top: 1.25rem; }
 .tuning-groups {

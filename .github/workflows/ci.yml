@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -72,6 +73,9 @@ jobs:
           npm test
           npm pack --pack-destination dist
 
+      - name: Verify release distribution
+        run: npm run check:release -- --if-changed
+
       - name: Install browsers
         run: node node_modules/playwright-core/cli.js install --with-deps chromium webkit
 
@@ -96,7 +100,8 @@ jobs:
           mkdir -p "$site/dist"
           mkdir -p "$site/canyon-flow" "$site/gradient-ribbons"
           cp showcase/gradient-ribbons/{background.js,gradient-ribbons.css,gradient-ribbons.js,LICENSE} "$site/gradient-ribbons/"
-          cp showcase/{index.html,compare.html,showcase.css,showcase.js,configurator.js,tuning.js} "$site/"
+          cp dist/index.html "$site/"
+          cp showcase/{compare.html,showcase.css,showcase.js,configurator.js,tuning.js,fields.mjs} "$site/"
           cp showcase/canyon-flow/{canyon-flow.css,canyon-flow.js,LICENSE} "$site/canyon-flow/"
           cp dist/{stock,glasskit-preset,configurator}.css "$site/dist/"
           test -f "$site/index.html"
