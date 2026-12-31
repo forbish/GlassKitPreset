@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import './check-pack.mjs';
+import { updateReadme } from './release-readme.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json'));
 const archive = `dist/${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`;
@@ -11,12 +12,7 @@ const tracked = (path, ref = 'HEAD') => execFileSync('git', ['show', ref + ':' +
 const cssPath = 'dist/glasskit-preset.css';
 const snapshot = tracked(cssPath);
 const readme = tracked('README.md').toString();
-const repository = new URL(pkg.repository).pathname.replace(/\.git$/, '');
-const url = `https://cdn.jsdelivr.net/gh${repository}@v${pkg.version}/${cssPath}`;
-const integrity = 'sha384-' + createHash('sha384').update(snapshot).digest('base64');
-const link = readme.match(/<link\s+rel="stylesheet"[^>]+>/)?.[0] ?? '';
-assert.ok(link.includes(`href="${url}"`), 'Check the README CDN version');
-assert.ok(link.includes(`integrity="${integrity}"`) && link.includes('crossorigin="anonymous"'), 'Check README integrity');
+assert.equal(updateReadme(readme, pkg, snapshot), readme, 'Run npm run prepare:release and commit README.md');
 
 // On PRs HEAD is the test merge; its first parent is the base. A dispatch always checks the release.
 if (process.argv.includes('--if-changed') && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
