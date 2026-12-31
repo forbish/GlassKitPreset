@@ -83,3 +83,17 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. Verify the jsDelivr response against the archive after publication.
 
 Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.
+
+## Verify a self-hosted subscriber
+
+Use Node 24.2+ and a separate checkout of this repository pinned to a reviewed full commit. Run the following from that checkout with the physical path of a clean subscriber checkout.
+
+```sh
+node scripts/update-subscriber.mjs check ../subscriber
+node scripts/update-subscriber.mjs write ../subscriber 1.0.1
+node scripts/update-subscriber.mjs check ../subscriber 1.0.1
+```
+
+The checker reads the version from the canonical release URL unless you specify one. It verifies the immutable GitHub asset digest before reading the package, then checks the package identity, both embedded MIT notices and the self-hosted stylesheet. Success prints the pin as JSON. Keep `glasskit-preset.json` in two-space JSON with a final newline and fields `url`, `sha256`, `cssSha256` in that order.
+
+Run only `check` in required CI, independently of proposed code. Require a successful receipt before merging. If the stylesheet changes, use `write` on a separate reviewed branch from the clean base and commit the pin and `dist/glasskit-preset.css` together. Leave Renovate branches to Renovate. Review major upgrades manually. To roll back, repeat with the previous version.
