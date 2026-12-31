@@ -1,13 +1,24 @@
 {
   "name": "@forbish/glasskit-preset",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "repository": "https://github.com/forbish/GlassKitPreset",
   "description": "Fixed glass surface settings for the forbish GlassKit fork",
   "style": "./dist/glasskit-preset.css",
-  "exports": { ".": "./dist/glasskit-preset.css" },
-  "files": ["assets/social-preview.jpg", "DEVELOPERS.md", "dist/glasskit-preset.css", "dist/GlassKit-LICENSE", "glasskit.json", "preset.json"],
-  "devDependencies": { "playwright-core": "1.63.0" },
+  "exports": {
+    ".": "./dist/glasskit-preset.css"
+  },
+  "files": [
+    "assets/social-preview.jpg",
+    "DEVELOPERS.md",
+    "dist/glasskit-preset.css",
+    "dist/GlassKit-LICENSE",
+    "glasskit.json",
+    "preset.json"
+  ],
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test",
