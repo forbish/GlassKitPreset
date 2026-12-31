@@ -29,6 +29,10 @@
     --gl-in-glass-shade: transparent;
   }
 
+  :where([data-glasskit-preset]) .glass-card .glass-card--glow:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+    --gl-in-glass-white: 50%;
+  }
+
   :where([data-glasskit-preset]) .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
     --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
   }

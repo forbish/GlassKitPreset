@@ -74,6 +74,11 @@ for (const engine of [chromium, webkit]) {
     const background = (element) => element.evaluate(node => getComputedStyle(node).backgroundColor);
     for (const mode of ['light', 'dark']) {
       for (const [surface, blur] of [[card, defaults.blur], [compactCard, defaults['compact-blur']], [nested, defaults['nested-blur']]]) {
+        const layer = await surface.evaluate(node => {
+          const style = getComputedStyle(node);
+          return [style.getPropertyValue('--gl-in-glass-white').trim(), style.opacity];
+        });
+        assert.deepEqual(layer, [surface === nested ? '50%' : '100%', '1']);
         for (const stop of ['top', 'mid', 'low', 'bottom']) {
           assert.equal(await alpha(surface, stop), defaults[`${mode}-${stop}`]);
         }
@@ -100,7 +105,6 @@ for (const engine of [chromium, webkit]) {
     await page.getByRole('button', { name: 'Dark theme' }).click();
     await brightness(card, 'dark');
     assert.equal(await stock.evaluate(node => node.ownerDocument.documentElement.dataset.theme), 'dark');
-    assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-white').trim()), '100%');
     assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-shade').trim()), 'transparent');
     const backdrop = element => element.evaluate(node => {
       const terrain = node.ownerDocument.querySelector('.canyon-flow');
@@ -153,6 +157,10 @@ for (const engine of [chromium, webkit]) {
     await page.keyboard.press('Escape');
     assert.equal(await frame.getByRole('dialog').count(), 0);
     assert.equal(await trigger.evaluate(node => node.ownerDocument.activeElement === node), true);
+    await nested.evaluate(node => { node.ownerDocument.documentElement.dataset.surface = 'solid'; });
+    assert.equal(await filter(nested), 'none');
+    assert.equal(await nested.evaluate(node => getComputedStyle(node).getPropertyValue('--gl-in-glass-white').trim()), '100%');
+    await nested.evaluate(node => { delete node.ownerDocument.documentElement.dataset.surface; });
     if (engine === chromium) {
       await page.emulateMedia({ forcedColors: 'active' });
       for (const dark of [true, false]) {
