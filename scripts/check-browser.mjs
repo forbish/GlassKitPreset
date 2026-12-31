@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const css = process.argv[2];
 const previewUrl = process.env.PREVIEW_URL ?? 'http://127.0.0.1:4173/';
 for (const engine of [chromium, webkit]) {
@@ -92,8 +92,8 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await page.locator('#top').inputValue(), '18');
     assert.match(await filter(card), /saturate\(1\.5\)/);
     await page.getByLabel('View', { exact: true }).selectOption('stock');
-    assert.equal(await card.isVisible(), false);
-    assert.equal(await stock.isVisible(), true);
+    assert.equal(await page.locator('#preset-preview').isVisible(), false);
+    assert.equal(await page.locator('#stock-preview').isVisible(), true);
     await page.getByLabel('View', { exact: true }).selectOption('both');
     await page.getByLabel('Preview width', { exact: true }).selectOption('phone');
     assert.equal((await page.locator('#glasskit-preset').boundingBox()).width, 390);

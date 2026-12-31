@@ -20,7 +20,10 @@ const header = `/* GlassKit ${pin.version} (${pin.commit})\n${license.toString()
 mkdirSync(new URL('dist/', root), { recursive: true });
 for (const [file, content] of [
   ['glasskit-preset.css', Buffer.concat([Buffer.from(header), git('show', `${pin.commit}:glasskit.css`), Buffer.from(`\n/* GlassKitPreset\n${wrapperLicense}\n*/\n${preset}`)])],
-  ['stock.css', git('show', `${pin.stockCommit}:glasskit.css`)],
+  ['stock.css', Buffer.concat([
+    Buffer.from(`/* GlassKit ${pin.version} (${pin.stockCommit})\n${git('show', `${pin.stockCommit}:LICENSE`).toString().trimEnd()}\n*/\n`),
+    git('show', `${pin.stockCommit}:glasskit.css`),
+  ])],
   ['GlassKit-LICENSE', license],
 ]) {
   writeFileSync(new URL(`dist/${file}`, root), content);

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package and browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Build from pinned GlassKit
+        shell: bash
+        run: |
+          commit=$(node -p "require('./glasskit.json').commit")
+          stock=$(node -p "require('./glasskit.json').stockCommit")
+          [[ "$commit" =~ ^[0-9a-f]{40}$ && "$stock" =~ ^[0-9a-f]{40}$ ]]
+          checkout="$RUNNER_TEMP/GlassKit"
+          git init "$checkout"
+          git -C "$checkout" fetch --no-tags --depth=1 https://github.com/forbish/GlassKit.git "$commit" "$stock"
+          npm run build -- "$checkout"
+
+      - name: Check and pack
+        run: |
+          npm ci
+          npm test
+          npm pack --pack-destination dist
+
+      - name: Install browsers
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium webkit
+
+      - name: Compare packaged CSS with stock GlassKit
+        shell: bash
+        run: |
+          tar -xOf dist/forbish-glasskit-preset-*.tgz package/dist/glasskit-preset.css > "$RUNNER_TEMP/glasskit-preset.css"
+          node scripts/preview.mjs &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --noproxy '*' --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 --max-time 10 http://127.0.0.1:4173/ -o /dev/null
+          node scripts/check-browser.mjs "$RUNNER_TEMP/glasskit-preset.css"

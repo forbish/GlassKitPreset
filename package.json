@@ -7,6 +7,7 @@
   "style": "./dist/glasskit-preset.css",
   "exports": { ".": "./dist/glasskit-preset.css" },
   "files": ["assets/social-preview.jpg", "DEVELOPERS.md", "dist/glasskit-preset.css", "dist/GlassKit-LICENSE", "glasskit.json"],
+  "devDependencies": { "playwright-core": "1.63.0" },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test",

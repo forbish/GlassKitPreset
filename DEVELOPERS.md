@@ -37,12 +37,14 @@ Set `--glasskit-preset-tint` on a surface to add a project colour beneath the gl
 
 ## Check the build
 
-Run `npm test` after building to check package contents. Run `npm pack` to produce a local tarball. The stylesheet can also be hosted as a single versioned static asset.
+Run `npm test` after building to check package contents. Run `npm pack --pack-destination dist` to produce a local tarball. The stylesheet can also be hosted as a single versioned static asset.
 
 ## Roll back
 
 Restore the previously verified package version or stylesheet in the consumer. When rebuilding locally, check out the previous GlassKitPreset revision and build with the GlassKit commits recorded in that revision's manifest. Keep the earlier stylesheet available until the updated consumer passes its checks.
 
-For browser smoke tests, install Playwright with Chromium and WebKit in your test environment. Start the preview, then run `node scripts/check-browser.mjs`. Set `PREVIEW_URL` for an alternate loopback port.
+For browser smoke tests, run `npm ci` and `node node_modules/playwright-core/cli.js install chromium webkit`. Start the preview, then run `node scripts/check-browser.mjs`. Set `PREVIEW_URL` for an alternate loopback port.
+
+The [CI workflow](.github/workflows/ci.yml) fetches both exact Git objects from the public fork, builds the CSS, checks the package, then runs the browser comparison with the stylesheet extracted from the tarball. The Renovate policy covers npm tooling and GitHub Actions. Update the GlassKit commit, tree, stock commit and version together through review, then rerun the comparison.
 
 The comparison uses [Canyon Flow](https://github.com/forbish/dynamic-backgrounds/tree/7fdfe02e99c2db283dc825c6485a53397ad82d5d/canyon-flow) from Dynamic Backgrounds. Both panes use the same seeded Estuary scene. The local copy includes its MIT licence. The animation respects reduced motion and falls back to its CSS gradient without WebGL. It is used only in the showcase.
