@@ -190,6 +190,7 @@ for (const engine of [chromium, webkit]) {
       }
     }
     const editor = await browser.newPage({ viewport: { width: 320, height: 850 }, reducedMotion: 'reduce' });
+    await editor.emulateMedia({ colorScheme: 'light' });
     await editor.goto(previewUrl);
     const exportButton = editor.getByRole('button', { name: 'Export preset.json' });
     await exportButton.waitFor();
@@ -198,6 +199,10 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await editor.getByRole('heading', { level: 1 }).innerText(), 'GlassKit Preset Configurator');
     assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'light');
     assert.notEqual(await editor.locator('.gradient-ribbons').evaluate(node => getComputedStyle(node).backgroundImage), 'none');
+    const version = require('../package.json').version;
+    assert.equal(await editor.locator('.signature span').textContent(), '- v' + version + '.0');
+    assert.equal(await editor.locator('header .github').getAttribute('href'), 'https://github.com/forbish/GlassKitPreset');
+    assert.equal(await editor.locator('.signature a').getAttribute('href'), 'https://github.com/forbish');
     const panel = editor.locator('#tuning');
     const header = editor.locator('.configurator-header');
     await sameBlur(header, defaults['compact-blur']);
@@ -237,6 +242,18 @@ for (const engine of [chromium, webkit]) {
     await editor.getByRole('button', { name: 'Reset tuning' }).click();
     assert.equal(await slider.inputValue(), String(defaults.blur));
     assert.equal(await number.inputValue(), String(defaults.blur));
+    await editor.reload();
+    assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
+    await switcher.click();
+    await editor.emulateMedia({ colorScheme: 'dark' });
+    await editor.locator('html[data-theme="dark"]').waitFor();
+    await editor.setViewportSize({ width: 1200, height: 1100 });
+    // Compare layout heights independently of the theme button's hover transform.
+    const height = locator => locator.evaluate(node => node.offsetHeight);
+    assert.equal(await height(editor.locator('header .github')), await height(switcher));
+    assert.equal(await height(exportButton), await height(switcher));
+    const bubble = await editor.locator('.signature').boundingBox();
+    assert.ok(Math.abs(1100 - bubble.y - bubble.height - 16) < 1);
     console.log(`${engine.name()} passed`);
   } finally {
     await browser.close();

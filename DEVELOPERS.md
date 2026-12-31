@@ -66,3 +66,9 @@ The qualification record lists exact revisions that have passed integration qual
 Run `node scripts/glasskit-pin.mjs <full-commit>` to inspect the complete package manifest for an approved revision. An already-current commit prints nothing. Build and test both revisions from fresh package installs, record each distribution digest, and review the visual and accessibility comparison before accepting an update. The former approved commit remains available for rollback through the same command.
 
 Renovate tracks the integration branch as a reviewed digest update in glasskit-pin.json. Qualification controls the version, integration tree and stock commit together. Unqualified tips can appear in proposed PRs and fail the build before CSS generation.
+
+## Publish a CDN version
+
+Run `npm run build` and commit the generated `dist/glasskit-preset.css` with the release version. Both MIT notices are embedded. The tagged file must match the CSS in the tested archive. Dependency update PRs still change only the pin. Refresh the CDN snapshot in the release PR.
+
+Update the README link to the exact owner, repository and tag. Generate the corresponding integrity value with `node -p "'sha384-' + require('crypto').createHash('sha384').update(require('fs').readFileSync('dist/glasskit-preset.css')).digest('base64')"`. Verify the jsDelivr response against the archive after publication.

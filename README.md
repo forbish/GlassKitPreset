@@ -4,23 +4,25 @@
 
 # GlassKitPreset
 
-GlassKitPreset bundles [my GlassKit fork](https://github.com/forbish/GlassKit), including its control fixes, with the translucency, blur and edge lighting I use across my web projects.
+A transparent preset for [GlassKit](https://github.com/forbish/GlassKit) with control fixes, softer nested glass and an optional tint.
 
 ## Usage
 
-Use the CSS export from `@forbish/glasskit-preset` in your bundler or serve the built stylesheet from `dist/glasskit-preset.css`. It already includes GlassKit. Add `data-glasskit-preset` to a container to apply the preset to its glow cards.
+Load this stylesheet once. It includes GlassKit.
 
 ```html
-<link rel="stylesheet" href="./glasskit-preset.css">
+<link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.0/dist/glasskit-preset.css"
+  integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz"
+  crossorigin="anonymous">
+
 <section data-glasskit-preset>
-  <article class="glass-card glass-card--glow">Example card</article>
+  <article class="glass-card glass-card--glow">Hello, glass.</article>
 </section>
 ```
 
-## Customize a fork
+Set `--glasskit-preset-tint` on a card to match your palette.
 
-Open the [configurator](https://forbish.github.io/GlassKitPreset/), adjust the controls, and choose **Export** to download `preset.json`. Fork this repository and replace its root [preset.json](preset.json) with the export. Build the fork and use its generated stylesheet. The build fixes those values in the CSS. The editor and its tuning controls are only part of the showcase.
+## Make it yours
 
-[Build and showcase instructions](DEVELOPERS.md)
-
-[MIT licence](LICENSE)
+[Fork the repo](https://github.com/forbish/GlassKitPreset/fork), tune both themes in the [configurator](https://forbish.github.io/GlassKitPreset/) and choose **Export**. Replace `preset.json` in your fork, then [build your stylesheet](DEVELOPERS.md#compare-with-stock-glasskit).
