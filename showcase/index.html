@@ -2,52 +2,72 @@
 <html lang="en" data-theme="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GlassKitPreset Configurator</title>
+<title>GlassKit Preset Configurator</title>
 <link rel="stylesheet" href="./dist/configurator.css">
-<link rel="stylesheet" href="./canyon-flow/canyon-flow.css">
+<link rel="stylesheet" href="./gradient-ribbons/gradient-ribbons.css">
 <link rel="stylesheet" href="./showcase.css">
-<script defer src="./canyon-flow/canyon-flow.js"></script>
+<script defer src="./gradient-ribbons/background.js"></script>
+<script defer src="./gradient-ribbons/gradient-ribbons.js"></script>
 <script type="module" src="./configurator.js"></script>
 <body class="configurator">
-<div class="canyon-flow" aria-hidden="true" data-config='{"palette":"estuary","seed":825,"layers":16,"lines":105,"speed":35}'></div>
+<div class="gradient-ribbons" aria-hidden="true" data-config='{"seed":825,"palette":"custom","low":"#00618c","high":"#aef7ff","backgroundLight":"#d6f6ff","backgroundDark":"#032337","count":6,"entry":-20,"exit":30,"thickness":[65,125]}'></div>
 <main data-glasskit-preset>
-  <header class="configurator-header">
-    <h1>GlassKitPreset</h1>
-    <button type="button" class="glass-btn glass-btn--secondary" id="theme" aria-pressed="false">Dark theme</button>
+  <header class="glass-card glass-card--glow configurator-header">
+    <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="pane" x2="1" y2="1">
+          <stop stop-color="#aef7ff"/><stop offset="1" stop-color="#00618c"/>
+        </linearGradient>
+      </defs>
+      <g transform="rotate(8 32 32)" stroke="#efffff" stroke-width="1.5" fill="url(#pane)">
+        <rect x="21" y="4" width="38" height="38" rx="9"/>
+        <rect x="13" y="13" width="38" height="38" rx="9"/>
+        <rect x="5" y="22" width="38" height="38" rx="9"/>
+        <path d="M12 41h24" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="29" cy="41" r="5"/>
+      </g>
+    </svg>
+    <div><h1>GlassKit Preset Configurator</h1><p>Fine-tune how light, colour and detail pass through the glass.</p></div>
+    <button type="button" class="glass-pill" id="theme" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></g>
+      </svg>
+    </button>
   </header>
-  <section id="tuning" class="glass-card glass-card--glow" aria-labelledby="tuning-heading">
-    <div class="tuning-heading">
-      <div>
-        <h2 id="tuning-heading">Tune the preset</h2>
-        <p>Adjust this page’s glass, then export the settings to build your stylesheet.</p>
-      </div>
-      <div class="tuning-actions">
-        <button type="button" class="glass-btn glass-btn--secondary" id="reset">Reset tuning</button>
-        <button type="button" class="glass-btn glass-btn--primary" id="export" disabled>Export preset.json</button>
-      </div>
-    </div>
+  <section id="tuning" class="glass-card glass-card--glow" aria-label="Glass settings">
     <div class="tuning-groups">
       <section class="glass-card glass-card--glow tuning-group" aria-labelledby="surface-heading">
-        <h3 id="surface-heading">Surface</h3>
+        <h2 id="surface-heading">Surface</h2>
         <div class="tuning-controls">
-          <label class="tuning-control"><span class="glass-label">Desktop blur</span><input class="glass-range" id="blur" type="range" min="0" max="40" data-unit="px"><output class="glass-range-value" aria-hidden="true" for="blur"></output></label>
-          <label class="tuning-control"><span class="glass-label">Compact blur</span><input class="glass-range" id="compact-blur" type="range" min="0" max="24" step="0.5" data-unit="px"><output class="glass-range-value" aria-hidden="true" for="compact-blur"></output></label>
-          <label class="tuning-control"><span class="glass-label">Nested compact blur</span><input class="glass-range" id="nested-blur" type="range" min="0" max="16" step="0.5" data-unit="px"><output class="glass-range-value" aria-hidden="true" for="nested-blur"></output></label>
-          <label class="tuning-control"><span class="glass-label">Brightness multiplier</span><input class="glass-range" id="brightness" type="range" min="0.5" max="2" step="0.01" data-unit=""><output class="glass-range-value" aria-hidden="true" for="brightness"></output></label>
-          <label class="tuning-control"><span class="glass-label">Saturation</span><input class="glass-range" id="saturation" type="range" min="0" max="300" data-unit="%"><output class="glass-range-value" aria-hidden="true" for="saturation"></output></label>
-          <label class="tuning-control"><span class="glass-label">Edge light</span><input class="glass-range" id="edge" type="range" min="0" max="100" data-unit="%"><output class="glass-range-value" aria-hidden="true" for="edge"></output></label>
+          <div class="tuning-control"><label class="glass-label" for="blur">Desktop blur</label><input class="glass-range" id="blur" type="range" min="0" max="40" data-unit="px"></div>
+          <div class="tuning-control"><label class="glass-label" for="compact-blur">Compact blur</label><input class="glass-range" id="compact-blur" type="range" min="0" max="24" step="0.5" data-unit="px"></div>
+          <div class="tuning-control"><label class="glass-label" for="nested-blur">Nested compact blur</label><input class="glass-range" id="nested-blur" type="range" min="0" max="16" step="0.5" data-unit="px"></div>
+          <div class="tuning-control"><label class="glass-label" for="brightness">Brightness multiplier</label><input class="glass-range" id="brightness" type="range" min="0.5" max="2" step="0.01" data-unit=""></div>
+          <div class="tuning-control"><label class="glass-label" for="saturation">Saturation</label><input class="glass-range" id="saturation" type="range" min="0" max="300" data-unit="%"></div>
+          <div class="tuning-control"><label class="glass-label" for="edge">Edge light</label><input class="glass-range" id="edge" type="range" min="0" max="100" data-unit="%"></div>
         </div>
       </section>
       <section class="glass-card glass-card--glow tuning-group" data-density="compact" aria-labelledby="gradient-heading">
-        <h3 id="gradient-heading">Light gradient</h3>
+        <h2 id="gradient-heading">Light gradient</h2>
         <div class="tuning-controls">
-          <label class="tuning-control"><span class="glass-label">Top opacity</span><input class="glass-range" id="top" type="range" min="0" max="100" data-unit="%" data-stop><output class="glass-range-value" aria-hidden="true" for="top"></output></label>
-          <label class="tuning-control"><span class="glass-label">Second stop opacity</span><input class="glass-range" id="mid" type="range" min="0" max="100" data-unit="%" data-stop><output class="glass-range-value" aria-hidden="true" for="mid"></output></label>
-          <label class="tuning-control"><span class="glass-label">Third stop opacity</span><input class="glass-range" id="low" type="range" min="0" max="100" data-unit="%" data-stop><output class="glass-range-value" aria-hidden="true" for="low"></output></label>
-          <label class="tuning-control"><span class="glass-label">Bottom opacity</span><input class="glass-range" id="bottom" type="range" min="0" max="100" data-unit="%" data-stop><output class="glass-range-value" aria-hidden="true" for="bottom"></output></label>
+          <div class="tuning-control"><label class="glass-label" for="top">Top opacity</label><input class="glass-range" id="top" type="range" min="0" max="100" data-unit="%" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="mid">Second stop opacity</label><input class="glass-range" id="mid" type="range" min="0" max="100" data-unit="%" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="low">Third stop opacity</label><input class="glass-range" id="low" type="range" min="0" max="100" data-unit="%" data-stop></div>
+          <div class="tuning-control"><label class="glass-label" for="bottom">Bottom opacity</label><input class="glass-range" id="bottom" type="range" min="0" max="100" data-unit="%" data-stop></div>
         </div>
       </section>
     </div>
+    <footer class="tuning-actions">
+      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-btn--secondary" id="reset" aria-label="Reset tuning">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+        Reset
+      </button>
+      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-btn--primary" id="export" aria-label="Export preset.json" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Export
+      </button>
+    </footer>
   </section>
 </main>
 </body>

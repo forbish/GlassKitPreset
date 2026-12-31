@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-Open the [local configurator](http://127.0.0.1:4173/) to tune the glass on the controls themselves over Canyon Flow. Reset restores the manifest defaults. Export `preset.json` or edit the root manifest, then rebuild to change the consumer defaults.
+Open the [local configurator](http://127.0.0.1:4173/) to tune the glass on the controls themselves over [Gradient Ribbons](https://github.com/forbish/dynamic-backgrounds/tree/574e9f0f2269a261d31d1e73290588801926957a/gradient-ribbons). Drag a slider or enter a number beside it. Reset restores the manifest defaults. Export `preset.json` or edit the root manifest, then rebuild to change the consumer defaults.
 
 Use the [comparison page](http://127.0.0.1:4173/compare.html) to verify the same fixtures with clean upstream GlassKit and the preset. Compare both themes and densities, and use Phone or Actual width to check the responsive layout.
 
