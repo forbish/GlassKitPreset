@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import { fields, validValue } from '../showcase/fields.mjs';
 
 export function compilePreset(css, manifest) {

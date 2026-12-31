@@ -58,7 +58,7 @@ async function checkParity(browser, html) {
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
-    const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, reducedMotion: 'no-preference' });
     if (css) {
       await page.route('**/dist/glasskit-preset.css', async (route) => {
         await route.fulfill({ body: await readFile(css), contentType: 'text/css' });
@@ -68,6 +68,9 @@ for (const engine of [chromium, webkit]) {
     await page.goto(new URL("compare.html", previewUrl).href);
     assert.equal((await renderer).status(), 200);
     await checkFields(page);
+    await page.getByRole('button', { name: 'Pause background' }).click();
+    await page.getByRole('button', { name: 'Resume background' }).click();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await checkParity(browser, await page.locator('#examples').innerHTML());
     const lockedStyle = await page.evaluate(() => {
       const fixture = document.createElement('section');
@@ -312,6 +315,12 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
     await switcher.click();
     assert.equal(await switcher.getAttribute('aria-pressed'), 'false');
+    // A missing setting in the inactive theme must also block export.
+    await editor.locator('main').evaluate(node => node.style.setProperty('--glasskit-preset-dark-top', '101%'));
+    await exportButton.click();
+    assert.ok(await exportButton.isDisabled());
+    await editor.locator('#reset').click();
+    assert.ok(await exportButton.isEnabled());
     await editor.route('**/dist/configurator.css', route => route.abort());
     for (const path of ['./', 'compare.html']) {
       await editor.goto(new URL(path, previewUrl).href);
