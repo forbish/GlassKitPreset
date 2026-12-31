@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GlassKitPreset</title>
-<link rel="stylesheet" href="/dist/alpine-clear.css">
+<link rel="stylesheet" href="/dist/glasskit-preset.css">
 <link rel="stylesheet" href="./showcase.css">
 <script type="module" src="./showcase.js"></script>
 <body>
@@ -18,7 +18,7 @@
         <select id="view" aria-label="View">
           <option value="both">Compare</option>
           <option value="stock">Stock only</option>
-          <option value="alpine">GlassKitPreset only</option>
+          <option value="glasskit-preset">GlassKitPreset only</option>
         </select>
       </label>
       <label>Preview width
@@ -48,7 +48,7 @@
   </header>
   <div class="comparison">
     <section id="stock" aria-labelledby="stock-heading"><h2 id="stock-heading">Stock GlassKit</h2><iframe id="stock-preview" title="Stock GlassKit controls"></iframe></section>
-    <section id="alpine" data-alpine aria-labelledby="alpine-heading"><h2 id="alpine-heading">GlassKitPreset</h2><iframe id="preset-preview" title="GlassKitPreset controls"></iframe></section>
+    <section id="glasskit-preset" data-glasskit-preset aria-labelledby="glasskit-preset-heading"><h2 id="glasskit-preset-heading">GlassKitPreset</h2><iframe id="preset-preview" title="GlassKitPreset controls"></iframe></section>
   </div>
 </main>
 <template id="examples">

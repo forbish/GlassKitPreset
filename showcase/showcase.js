@@ -52,13 +52,13 @@ for (const frame of frames) {
   frame.srcdoc = `<!doctype html>
 <html lang="en" class="lane-preview">
 <meta charset="utf-8">
-<link rel="stylesheet" href="/dist/${configured ? 'alpine-clear.css' : 'stock.css'}">
+<link rel="stylesheet" href="/dist/${configured ? 'glasskit-preset.css' : 'stock.css'}">
 <link rel="stylesheet" href="/canyon-flow/canyon-flow.css">
 <link rel="stylesheet" href="/showcase.css">
 <script defer src="/canyon-flow/canyon-flow.js"></script>
 <body>
 <div class="canyon-flow" aria-hidden="true" data-config='{"palette":"estuary","seed":825,"layers":16,"lines":105,"speed":35}'></div>
-<section class="preview-controls"${configured ? ' data-alpine' : ''}></section></body>
+<section class="preview-controls"${configured ? ' data-glasskit-preset' : ''}></section></body>
 </html>`;
 }
 
@@ -87,7 +87,7 @@ document.querySelector('#view').addEventListener('change', ({ target }) => {
 });
 
 const tuning = [...document.querySelectorAll('#tuning input')];
-const property = (input) => `--alpine-${input.hasAttribute('data-stop') ? root.dataset.theme + '-' : ''}${input.id}`;
+const property = (input) => `--glasskit-preset-${input.hasAttribute('data-stop') ? root.dataset.theme + '-' : ''}${input.id}`;
 
 function refreshTuning() {
   if (!preset) return;

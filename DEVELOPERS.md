@@ -33,7 +33,7 @@ Set `data-theme="light"` or `data-theme="dark"` on the document. Use `data-densi
 | Brightness and saturation | 1.2 times the surface baseline, 150% saturation |
 | Edge light | `inset 0 22px 30px -24px rgb(255 255 255 / 35%)` |
 
-Set `--alpine-tint` on a surface to add a project colour beneath the glow. The remaining `--alpine-*` properties let the showcase adjust the visual defaults.
+Set `--glasskit-preset-tint` on a surface to add a project colour beneath the glow. The remaining `--glasskit-preset-*` properties let the showcase adjust the visual defaults.
 
 ## Check the build
 

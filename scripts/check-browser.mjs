@@ -11,7 +11,7 @@ for (const engine of [chromium, webkit]) {
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
     if (css) {
-      await page.route('**/dist/alpine-clear.css', async (route) => {
+      await page.route('**/dist/glasskit-preset.css', async (route) => {
         await route.fulfill({ body: await readFile(css), contentType: 'text/css' });
       });
     }
@@ -23,7 +23,7 @@ for (const engine of [chromium, webkit]) {
     if (await card.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches)) {
       assert.equal(await filter(card), "none");
       // Windows WebKit can report Reduce Transparency with no supported emulation API.
-      const stylesheet = await readFile(css ?? "dist/alpine-clear.css", "utf8");
+      const stylesheet = await readFile(css ?? "dist/glasskit-preset.css", "utf8");
       await (await page.locator('#preset-preview').elementHandle()).contentFrame().then(preset => preset.addStyleTag({ content: stylesheet
         .replaceAll("not all and (prefers-reduced-transparency: reduce)", "all")
         .replaceAll("(prefers-reduced-transparency: reduce)", "(min-width: 100000px)") }));
@@ -96,12 +96,12 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await stock.isVisible(), true);
     await page.getByLabel('View', { exact: true }).selectOption('both');
     await page.getByLabel('Preview width', { exact: true }).selectOption('phone');
-    assert.equal((await page.locator('#alpine').boundingBox()).width, 390);
+    assert.equal((await page.locator('#glasskit-preset').boundingBox()).width, 390);
     assert.equal((await page.locator('#stock-preview').boundingBox()).width, 390);
     assert.match(await filter(card), /^blur\(5px\)/);
     await page.getByLabel('Preview width', { exact: true }).selectOption('actual');
     assert.equal(await card.evaluate(node => node.ownerDocument.defaultView.innerWidth),
-      await page.locator('#alpine').evaluate(node => node.clientWidth));
+      await page.locator('#glasskit-preset').evaluate(node => node.clientWidth));
     await page.getByLabel('Preview width', { exact: true }).selectOption('auto');
     assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /18%|0\.18/);
     await page.getByText('Compact controls').click();

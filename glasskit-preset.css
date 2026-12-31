@@ -1,0 +1,89 @@
+/* GlassKitPreset applies to opted-in GlassKit glow cards. */
+:where([data-glasskit-preset]) {
+  --glasskit-preset-blur: 10px;
+  --glasskit-preset-compact-blur: 5px;
+  --glasskit-preset-nested-blur: 2.5px;
+  --glasskit-preset-brightness: 1.2;
+  --glasskit-preset-saturation: 150%;
+  --glasskit-preset-edge: 35%;
+  --glasskit-preset-light-bottom: 0%;
+  --glasskit-preset-dark-bottom: 3%;
+  --glasskit-preset-light-low: 4%;
+  --glasskit-preset-dark-low: 7%;
+  --glasskit-preset-light-mid: 9%;
+  --glasskit-preset-dark-mid: 12%;
+  --glasskit-preset-light-top: 15%;
+  --glasskit-preset-dark-top: 18%;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :where([data-glasskit-preset]) .glass-card--glow:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+    --glasskit-preset-surface-blur: var(--glasskit-preset-blur);
+    --glasskit-preset-base-brightness: 1;
+    --glasskit-preset-contrast: 1;
+    --gl-card-glow-top: rgb(255 255 255 / var(--glasskit-preset-light-top));
+    --gl-card-glow-mid: rgb(255 255 255 / var(--glasskit-preset-light-mid));
+    --gl-card-glow-low: rgb(255 255 255 / var(--glasskit-preset-light-low));
+    --gl-card-glow-bottom: rgb(255 255 255 / var(--glasskit-preset-light-bottom));
+    --gl-in-glass-white: 100%;
+    --gl-in-glass-shade: transparent;
+    --gl-card-glow-edge: inset 0 22px 30px -24px rgb(255 255 255 / var(--glasskit-preset-edge));
+    --glasskit-preset-filter: blur(var(--glasskit-preset-surface-blur)) contrast(var(--glasskit-preset-contrast))
+      brightness(calc(var(--glasskit-preset-base-brightness) * var(--glasskit-preset-brightness))) saturate(var(--glasskit-preset-saturation));
+    -webkit-backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
+    backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
+    background-color: var(--glasskit-preset-tint, transparent);
+  }
+
+  :where([data-glasskit-preset]) .glass-card--glow:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+    --glasskit-preset-base-brightness: 0.67;
+    --glasskit-preset-contrast: 0.8;
+    --gl-card-glow-top: rgb(255 255 255 / var(--glasskit-preset-dark-top));
+    --gl-card-glow-mid: rgb(255 255 255 / var(--glasskit-preset-dark-mid));
+    --gl-card-glow-low: rgb(255 255 255 / var(--glasskit-preset-dark-low));
+    --gl-card-glow-bottom: rgb(255 255 255 / var(--glasskit-preset-dark-bottom));
+  }
+
+  /* The stock dark nested filter uses opacity(0) and has no brightness term. */
+  :where([data-glasskit-preset]) .glass-card .glass-card--glow {
+    --glasskit-preset-base-brightness: 1;
+    --glasskit-preset-contrast: 1;
+    --gl-in-glass-white: 100%;
+    --gl-in-glass-shade: transparent;
+  }
+
+  :where([data-glasskit-preset]) .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
+    --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+  }
+
+  :where([data-glasskit-preset]) .glass-card .glass-card--glow {
+    --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+  }
+
+  :where([data-glasskit-preset]) .glass-card .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
+    --glasskit-preset-surface-blur: var(--glasskit-preset-nested-blur);
+  }
+
+  @media (max-width: 640px) {
+    :where([data-glasskit-preset]) .glass-card--glow {
+      --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+    }
+    :where([data-glasskit-preset]) .glass-card .glass-card--glow {
+      --glasskit-preset-surface-blur: var(--glasskit-preset-nested-blur);
+    }
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where([data-glasskit-preset]) .glass-card--glow {
+    background: var(--gl-color-bg-mid, Canvas);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :where([data-glasskit-preset]) .glass-card--glow {
+    background: var(--gl-color-bg-mid, Canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

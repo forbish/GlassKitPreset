@@ -14,11 +14,12 @@ assert.equal(upstreamPackage.license, pin.license);
 assert.equal(JSON.parse(git('show', `${pin.stockCommit}:package.json`)).version, pin.version);
 
 const license = git('show', `${pin.commit}:LICENSE`);
-const preset = readFileSync(new URL('alpine-clear.css', root), 'utf8').replaceAll('\r\n', '\n');
+const preset = readFileSync(new URL('glasskit-preset.css', root), 'utf8').replaceAll('\r\n', '\n');
+const wrapperLicense = readFileSync(new URL('LICENSE', root), 'utf8').trimEnd();
 const header = `/* GlassKit ${pin.version} (${pin.commit})\n${license.toString().trimEnd()}\n*/\n`;
 mkdirSync(new URL('dist/', root), { recursive: true });
 for (const [file, content] of [
-  ['alpine-clear.css', Buffer.concat([Buffer.from(header), git('show', `${pin.commit}:glasskit.css`), Buffer.from(`\n${preset}`)])],
+  ['glasskit-preset.css', Buffer.concat([Buffer.from(header), git('show', `${pin.commit}:glasskit.css`), Buffer.from(`\n/* GlassKitPreset\n${wrapperLicense}\n*/\n${preset}`)])],
   ['stock.css', git('show', `${pin.stockCommit}:glasskit.css`)],
   ['GlassKit-LICENSE', license],
 ]) {

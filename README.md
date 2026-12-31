@@ -8,13 +8,15 @@ GlassKitPreset bundles [my GlassKit fork](https://github.com/forbish/GlassKit), 
 
 ## Usage
 
-Use the CSS export from `@forbish/glasskit-preset` in your bundler or serve the built stylesheet directly. It already includes GlassKit. Add `data-alpine` to a container to apply the preset to its glow cards.
+Use the CSS export from `@forbish/glasskit-preset` in your bundler or serve the built stylesheet directly. It already includes GlassKit. Add `data-glasskit-preset` to a container to apply the preset to its glow cards.
 
 ```html
-<link rel="stylesheet" href="./alpine-clear.css">
-<section data-alpine>
+<link rel="stylesheet" href="./glasskit-preset.css">
+<section data-glasskit-preset>
   <article class="glass-card glass-card--glow">Example card</article>
 </section>
 ```
 
 [Build and showcase instructions](DEVELOPERS.md)
+
+[MIT licence](LICENSE)

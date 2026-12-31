@@ -7,7 +7,7 @@ const files = new Map([
   ['/showcase.js', ['showcase/showcase.js', 'text/javascript']],
   ['/canyon-flow/canyon-flow.css', ['showcase/canyon-flow/canyon-flow.css', 'text/css']],
   ['/canyon-flow/canyon-flow.js', ['showcase/canyon-flow/canyon-flow.js', 'text/javascript']],
-  ['/dist/alpine-clear.css', ['dist/alpine-clear.css', 'text/css']],
+  ['/dist/glasskit-preset.css', ['dist/glasskit-preset.css', 'text/css']],
   ['/dist/stock.css', ['dist/stock.css', 'text/css']],
 ]);
 createServer(async (request, response) => {

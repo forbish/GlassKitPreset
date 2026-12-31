@@ -17,7 +17,7 @@ h3, p { margin: 0 0 .6rem; }
 .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 section > .glass-card { margin-block-end: .8rem; }
 .glass-input-group { margin-block: .8rem; }
-.tint { --alpine-tint: rgb(56 138 122 / 14%); }
+.tint { --glasskit-preset-tint: rgb(56 138 122 / 14%); }
 dialog { max-inline-size: min(26rem, 85vw); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -28,7 +28,7 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .lane-preview body { min-height: 0; }
 .preview-controls { display: flow-root; }
 
-.comparison[data-view="stock"], .comparison[data-view="alpine"] { grid-template-columns: minmax(0, 1fr); }
+.comparison[data-view="stock"], .comparison[data-view="glasskit-preset"] { grid-template-columns: minmax(0, 1fr); }
 #tuning { min-inline-size: 0; margin-block-end: 1rem; }
 #tuning .settings { margin-block: .5rem; }
 #tuning label { flex-wrap: wrap; }
