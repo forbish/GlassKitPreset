@@ -48,3 +48,9 @@ For browser smoke tests, run `npm ci` and `node node_modules/playwright-core/cli
 The [CI workflow](.github/workflows/ci.yml) fetches both exact Git objects from the public fork, builds the CSS, checks the package, then runs the browser comparison with the stylesheet extracted from the tarball. The Renovate policy covers npm tooling and GitHub Actions. Update the GlassKit commit, tree, stock commit and version together through review, then rerun the comparison.
 
 The comparison uses [Canyon Flow](https://github.com/forbish/dynamic-backgrounds/tree/7fdfe02e99c2db283dc825c6485a53397ad82d5d/canyon-flow) from Dynamic Backgrounds. Both panes use the same seeded Estuary scene. The local copy includes its MIT licence. The animation respects reduced motion and falls back to its CSS gradient without WebGL. It is used only in the showcase.
+
+## Host the showcase under a subpath
+
+Copy the contents of `showcase/` into the destination directory. Put `stock.css` and `glasskit-preset.css` in a `dist/` directory beside its `index.html`. Open the destination URL with its trailing slash. Assets resolve relative to that directory, including those inside the comparison frames.
+
+To rehearse the layout locally, start the preview with `PREVIEW_BASE_PATH=/glasskit-preset/` and point `PREVIEW_URL` at the full matching URL when running the browser checks.

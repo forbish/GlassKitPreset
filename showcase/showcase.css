@@ -18,6 +18,11 @@ h3, p { margin: 0 0 .6rem; }
 section > .glass-card { margin-block-end: .8rem; }
 .glass-input-group { margin-block: .8rem; }
 .tint { --glasskit-preset-tint: rgb(56 138 122 / 14%); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :where(.preview-controls:not([data-glasskit-preset])) .glass-card--glow.tint {
+    background-color: var(--gl-solid-surface-1, var(--glasskit-preset-tint));
+  }
+}
 dialog { max-inline-size: min(26rem, 85vw); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const css = process.argv[2];
 const previewUrl = process.env.PREVIEW_URL ?? 'http://127.0.0.1:4173/';
+const assetPath = (path) => new URL(path, previewUrl).pathname;
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
@@ -15,7 +16,9 @@ for (const engine of [chromium, webkit]) {
         await route.fulfill({ body: await readFile(css), contentType: 'text/css' });
       });
     }
+    const renderer = page.waitForResponse(response => new URL(response.url()).pathname === assetPath('canyon-flow/canyon-flow.js'));
     await page.goto(previewUrl);
+    assert.equal((await renderer).status(), 200);
     const frame = page.frameLocator('#preset-preview');
     const card = frame.locator('article').first();
     const nested = frame.locator('.glass-card--nested');
@@ -34,11 +37,14 @@ for (const engine of [chromium, webkit]) {
     assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage), /15%|0\.15/);
     const stock = page.frameLocator('#stock-preview').locator('article').first();
     assert.deepEqual(await stock.evaluate(node => [...node.ownerDocument.styleSheets].map(sheet => new URL(sheet.href).pathname)),
-      ['/dist/stock.css', '/canyon-flow/canyon-flow.css', '/showcase.css']);
-    assert.equal(await page.locator('link[href="/dist/stock.css"]').count(), 0);
+      ['dist/stock.css', 'canyon-flow/canyon-flow.css', 'showcase.css'].map(assetPath));
+    assert.equal(await page.locator('link[href*="stock.css"]').count(), 0);
     const theme = page.getByRole('button', { name: 'Dark theme' });
     const compact = page.getByText('Compact controls');
     const compactCard = frame.locator('article[data-density="compact"]');
+    const stockTint = page.frameLocator('#stock-preview').locator('.tint');
+    const presetTint = frame.locator('.tint');
+    const background = (element) => element.evaluate(node => getComputedStyle(node).backgroundColor);
     for (const stops of [[15, 9, 4, 0], [18, 12, 7, 3]]) {
       for (const [surface, blur] of [[card, 10], [compactCard, 5], [nested, 2.5]]) {
         const glow = await surface.evaluate(node => {
@@ -58,6 +64,14 @@ for (const engine of [chromium, webkit]) {
         assert.match(glow.image, /\) 0%, .*\) 25%, .*\) 55%, .*\) 100%\)/);
         assert.match(await filter(surface), new RegExp(`^blur\\(${blur}px\\)`));
       }
+      assert.equal(await background(stockTint), 'rgba(56, 138, 122, 0.14)');
+      assert.equal(await background(presetTint), await background(stockTint));
+      const opposite = stops[0] === 15 ? 'dark' : 'light';
+      await card.evaluate((node, theme) => { node.dataset.theme = theme; }, opposite);
+      assert.match(await filter(card), opposite === 'dark' ? /brightness\(0\.804\)/ : /brightness\(1\.2\)/);
+      assert.match(await card.evaluate(node => getComputedStyle(node).backgroundImage),
+        opposite === 'dark' ? /18%|0\.18/ : /15%|0\.15/);
+      await card.evaluate(node => { delete node.dataset.theme; });
       await compact.click();
       assert.match(await filter(card), /^blur\(5px\)/);
       await compact.click();

@@ -44,11 +44,14 @@ jobs:
         run: node node_modules/playwright-core/cli.js install --with-deps chromium webkit
 
       - name: Compare packaged CSS with stock GlassKit
+        env:
+          PREVIEW_BASE_PATH: /glasskit-preset/
+          PREVIEW_URL: http://127.0.0.1:4173/glasskit-preset/
         shell: bash
         run: |
           tar -xOf dist/forbish-glasskit-preset-*.tgz package/dist/glasskit-preset.css > "$RUNNER_TEMP/glasskit-preset.css"
           node scripts/preview.mjs &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
-          curl --noproxy '*' --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 --max-time 10 http://127.0.0.1:4173/ -o /dev/null
+          curl --noproxy '*' --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 --max-time 10 "$PREVIEW_URL" -o /dev/null
           node scripts/check-browser.mjs "$RUNNER_TEMP/glasskit-preset.css"

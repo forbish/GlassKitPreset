@@ -52,10 +52,10 @@ for (const frame of frames) {
   frame.srcdoc = `<!doctype html>
 <html lang="en" class="lane-preview">
 <meta charset="utf-8">
-<link rel="stylesheet" href="/dist/${configured ? 'glasskit-preset.css' : 'stock.css'}">
-<link rel="stylesheet" href="/canyon-flow/canyon-flow.css">
-<link rel="stylesheet" href="/showcase.css">
-<script defer src="/canyon-flow/canyon-flow.js"></script>
+<link rel="stylesheet" href="./dist/${configured ? 'glasskit-preset.css' : 'stock.css'}">
+<link rel="stylesheet" href="./canyon-flow/canyon-flow.css">
+<link rel="stylesheet" href="./showcase.css">
+<script defer src="./canyon-flow/canyon-flow.js"></script>
 <body>
 <div class="canyon-flow" aria-hidden="true" data-config='{"palette":"estuary","seed":825,"layers":16,"lines":105,"speed":35}'></div>
 <section class="preview-controls"${configured ? ' data-glasskit-preset' : ''}></section></body>
