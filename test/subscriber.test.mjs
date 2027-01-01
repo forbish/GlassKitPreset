@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { updateSubscriber } from '../scripts/update-subscriber.mjs';
+import { cdnRecord, releaseLink, updateSubscriber } from '../scripts/update-subscriber.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -24,6 +24,8 @@ test('subscriber verifies the packed release independently and preserves local c
     id: 1, url: 'https://api.github.com/repos/forbish/GlassKitPreset/releases/1',
     tag_name: 'v' + version, draft: false, prerelease: false, immutable: true, assets: [asset],
   };
+  const href = 'https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v' + version + '/dist/glasskit-preset.css';
+  let delivered = css;
   let bytes;
   function serve(data) {
     bytes = data;
@@ -32,9 +34,29 @@ test('subscriber verifies the packed release independently and preserves local c
   }
   serve(archive);
   t.mock.method(globalThis, 'fetch', async request => {
+    if (request === href) return new Response(delivered);
     if (request === url) return new Response(bytes);
     assert.equal(request, 'https://api.github.com/repositories/1519059948/releases/tags/v' + version);
     return Response.json(metadata);
+  });
+  await t.test('CDN link is derived from the verified release without a subscriber checkout', async () => {
+    await assert.rejects(releaseLink('latest'));
+    await assert.rejects(releaseLink(version + '-rc.1'));
+    assert.deepEqual(await releaseLink(version), {
+      href,
+      integrity: 'sha384-' + createHash('sha384').update(css).digest('base64'),
+    });
+    bytes = Buffer.alloc(archive.length);
+    await assert.rejects(releaseLink(version), /Archive digest/);
+    serve(archive);
+    await assert.rejects(cdnRecord(version), /publication time/);
+    metadata.published_at = '2026-12-31T14:40:48Z';
+    assert.deepEqual(await cdnRecord(version), {
+      version: 'v' + version, digest: 'sha384-' + createHash('sha384').update(css).digest('base64'),
+      releaseTimestamp: metadata.published_at,
+    });
+    delivered = Buffer.from('different');
+    await assert.rejects(cdnRecord(version), /CDN differs/);
   });
   mkdirSync(join(root, 'dist'));
   const file = join(root, 'dist/glasskit-preset.css');
