@@ -84,7 +84,7 @@ async function release(version) {
     assert.equal(hash(notice), digest, 'Unreviewed licence change');
     assert.ok(css.includes(notice.toString().trim()), 'Missing embedded licence');
   }
-  return { css, pin: { url, sha256, cssSha256: hash(css) } };
+  return { css, published: data.published_at, pin: { url, sha256, cssSha256: hash(css) } };
 }
 
 function replace(path, bytes) {
@@ -97,12 +97,23 @@ function replace(path, bytes) {
   }
 }
 
-export async function releaseLink(version) {
-  const { css } = await release(version);
+function link(version, css) {
   return {
     href: 'https://cdn.jsdelivr.net/gh/' + repo + '@v' + version + '/' + cssPath,
     integrity: 'sha384-' + createHash('sha384').update(css).digest('base64'),
   };
+}
+
+export async function releaseLink(version) {
+  return link(version, (await release(version)).css);
+}
+
+export async function cdnRecord(version) {
+  const { css, published } = await release(version);
+  const { href, integrity } = link(version, css);
+  assert.ok(Number.isFinite(Date.parse(published)), 'Missing publication time');
+  assert.ok((await download(href, 4194304)).equals(css), 'CDN differs from release');
+  return { version: 'v' + version, digest: integrity, releaseTimestamp: published };
 }
 
 export async function updateSubscriber(mode, root, version) {

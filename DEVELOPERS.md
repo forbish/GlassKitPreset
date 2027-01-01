@@ -81,10 +81,13 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 2. Run `npm run prepare:release` to rebuild the stylesheet and update the README's jsDelivr URL and SHA-384 integrity value. Pass `-- <path>` for a different GlassKit checkout. Running the command again with unchanged inputs leaves the files unchanged.
 3. Review and commit the version files, `dist/glasskit-preset.css` and `README.md` together. Both MIT notices are embedded. Keep dependency updates in separate pin-only PRs.
 4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. Verify the jsDelivr response against the archive after publication.
+5. After publishing an immutable release, run `node scripts/record-cdn.mjs <version>` with the plain version number. Submit the resulting `cdn.json` change through review. The command checks the release and CDN bytes before adding a version and refuses to change an existing entry.
 
 Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.
 
 ## Verify a CDN link
+
+Renovate can discover published versions and SRI digests from [cdn.json](https://raw.githubusercontent.com/forbish/GlassKitPreset/main/cdn.json). Verify the proposed link independently before merging.
 
 Run `node scripts/update-subscriber.mjs release 1.0.1` with Node 24.2+ from a separately pinned, trusted checkout. The command verifies the immutable GitHub asset digest, package identity and both embedded licences. It prints the expected jsDelivr `href` and SHA-384 `integrity` as JSON without writing files. Compare both fields to the proposed HTML and verify the CDN response against that integrity value.
 

@@ -1,0 +1,14 @@
+{
+  "releases": [
+    {
+      "version": "v1.0.0",
+      "digest": "sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz",
+      "releaseTimestamp": "2026-12-31T13:12:28Z"
+    },
+    {
+      "version": "v1.0.1",
+      "digest": "sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz",
+      "releaseTimestamp": "2026-12-31T14:40:48Z"
+    }
+  ]
+}
