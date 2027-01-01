@@ -84,6 +84,10 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 
 Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.
 
+## Verify a CDN link
+
+Run `node scripts/update-subscriber.mjs release 1.0.1` with Node 24.2+ from a separately pinned, trusted checkout. The command verifies the immutable GitHub asset digest, package identity and both embedded licences. It prints the expected jsDelivr `href` and SHA-384 `integrity` as JSON without writing files. Compare both fields to the proposed HTML and verify the CDN response against that integrity value.
+
 ## Verify a self-hosted subscriber
 
 Use Node 24.2+ and a separate checkout of this repository pinned to a reviewed full commit. Run the following from that checkout with the physical path of a clean subscriber checkout.

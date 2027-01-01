@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { updateSubscriber } from '../scripts/update-subscriber.mjs';
+import { releaseLink, updateSubscriber } from '../scripts/update-subscriber.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -35,6 +35,17 @@ test('subscriber verifies the packed release independently and preserves local c
     if (request === url) return new Response(bytes);
     assert.equal(request, 'https://api.github.com/repositories/1519059948/releases/tags/v' + version);
     return Response.json(metadata);
+  });
+  await t.test('CDN link is derived from the verified release without a subscriber checkout', async () => {
+    await assert.rejects(releaseLink('latest'));
+    await assert.rejects(releaseLink(version + '-rc.1'));
+    assert.deepEqual(await releaseLink(version), {
+      href: 'https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v' + version + '/dist/glasskit-preset.css',
+      integrity: 'sha384-' + createHash('sha384').update(css).digest('base64'),
+    });
+    bytes = Buffer.alloc(archive.length);
+    await assert.rejects(releaseLink(version), /Archive digest/);
+    serve(archive);
   });
   mkdirSync(join(root, 'dist'));
   const file = join(root, 'dist/glasskit-preset.css');

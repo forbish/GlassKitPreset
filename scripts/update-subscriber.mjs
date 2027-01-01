@@ -97,8 +97,17 @@ function replace(path, bytes) {
   }
 }
 
+export async function releaseLink(version) {
+  const { css } = await release(version);
+  return {
+    href: 'https://cdn.jsdelivr.net/gh/' + repo + '@v' + version + '/' + cssPath,
+    integrity: 'sha384-' + createHash('sha384').update(css).digest('base64'),
+  };
+}
+
 export async function updateSubscriber(mode, root, version) {
-  assert.ok(mode === 'check' || (mode === 'write' && version), 'Use check <root> [version] or write <root> <version>');
+  assert.ok(mode === 'check' || (mode === 'write' && version),
+    'Use release <version>, check <root> [version] or write <root> <version>');
   const manifest = join(root, 'glasskit-preset.json');
   const file = join(root, cssPath);
   assert.ok(lstatSync(root).isDirectory() && lstatSync(join(root, 'dist')).isDirectory());
@@ -134,5 +143,7 @@ export async function updateSubscriber(mode, root, version) {
 assert.equal(typeof import.meta.main, 'boolean', 'Use Node 24.2 or later');
 if (import.meta.main) {
   assert.ok(process.argv.length === 4 || process.argv.length === 5);
-  console.log(JSON.stringify(await updateSubscriber(...process.argv.slice(2))));
+  const [mode, target, version] = process.argv.slice(2);
+  if (mode === 'release') assert.equal(version, undefined, 'Use release <version>');
+  console.log(JSON.stringify(mode === 'release' ? await releaseLink(target) : await updateSubscriber(mode, target, version)));
 }
