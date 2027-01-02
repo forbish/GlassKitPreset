@@ -42,19 +42,17 @@ For example, the action below inherits the nested treatment from its parent. Set
 </main>
 ```
 
-When enlarging the slider's hit area, clear the input's own border and background so only the track is painted. Keep the native appearance if the stylesheet fails to load.
+### Keep shared controls consistent
 
-```css
-.glasskit-sliders .glass-range {
-  height: 36px;
-  border: 0;
-  background: transparent;
-}
-```
+**Do not override preset definitions.** Choose the supplied variant and use `--glasskit-preset-tint` for your palette. Leave the preset’s dimensions, corner radii, gradients, transparency, blur, edges, shadows, focus and interaction states intact. This includes the theme switch and neutral button tints. Avoid replacing them through local selectors, custom property assignments, inline styles, scripts or overlays.
+
+For a new control or behaviour, compose existing parts first. Scope any additional rules to the new feature. Keep layout constraints on the surrounding container where possible. Preserve accessibility and offline fallbacks and test that they do not change normal rendering. Report reusable fixes here so every subscriber benefits.
+
+On each upgrade, compare the rendered control with the pinned example. Inspect the winning declarations in developer tools, including hover, pressed and keyboard focus states. Remove superseded workarounds and test the affected behaviour. Link this checklist from the consumer’s agent instructions.
 
 Use `currentColor` for action icons so they stay as legible as their labels. Where custom layout requires a panel radius, reference `var(--gl-radius-card)` instead of copying its pixel value.
 
-Keep specialised behaviour such as a dual range, diagram or print layout local. Reuse the surrounding component styles. If a shared control clips on a short screen, constrain its available height and test the last option before replacing its styling.
+Keep specialised behaviour such as a dual range, diagram or print layout local. Reuse the surrounding component styles. If a shared control clips on a short screen, constrain its available height and test the last option without replacing its styling.
 
 ### Before sign-off
 
@@ -150,7 +148,7 @@ Keep the bubble centred about 16px above the page bottom, clear of the safe area
 
 ## Visual settings
 
-Set `data-theme="light"` or `data-theme="dark"` on the document. The preset styles the configurator's `glass-pill glasskit-theme-switch` button with inline SVG shapes named `sun` and `moon`. The nearest theme selects a black sun on amber or a white moon on violet. Standalone switches and neutral actions share the first panel’s four reflection stops and backdrop filter. The switch uses `--glasskit-switch-tint` (amber #FFB020 or violet #6B3DBE). Use `<button class="glass-pill glasskit-neutral" aria-label="Print">…</button>` for a grey #808080 icon action. Each tint has 25% alpha. Keep the foreground opaque and omit local backgrounds, filters and extra glow classes. Use `--glasskit-preset-tint` for the project palette on cards.
+Set `data-theme="light"` or `data-theme="dark"` on the document. The preset styles the configurator's `glass-pill glasskit-theme-switch` button with inline SVG shapes named `sun` and `moon`. The nearest theme selects a black sun on amber or a white moon on violet. Standalone switches and neutral actions share the first panel’s four reflection stops and backdrop filter. The switch uses `--glasskit-switch-tint` (amber #FFB020 or violet #6B3DBE). Use `<button class="glass-pill glasskit-neutral" aria-label="Print">…</button>` for a grey #808080 icon action. In Advanced → Controls, Button tint alpha (`btn-tint-alpha`) sets both the theme switch and neutral pill tint to 25% by default. The star previews the neutral tint. This leaves other action colours and reflection stops independent. Keep the foreground opaque and omit local backgrounds, filters and extra glow classes. Use `--glasskit-preset-tint` for the project palette on cards.
 
 Inside a glass card, the switch follows the preset's nested blur. Applications handle theme selection and persistence.
 

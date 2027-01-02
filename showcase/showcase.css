@@ -222,7 +222,3 @@ html.reserve { height: 100%; overflow: hidden; }
   margin-inline: auto;
   --glasskit-preset-tint: color-mix(in srgb, var(--tint) 48%, transparent);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .tuning-actions .glass-btn:enabled:hover { transform: translateY(-1px); }
-  .tuning-actions .glass-btn:enabled:active { transform: translateY(1px); }
-}
