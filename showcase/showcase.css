@@ -129,12 +129,6 @@ html.reserve { height: 100%; overflow: hidden; }
 }
 #overrides [hidden] { display: none; }
 #advanced-groups .tuning-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
-@media (forced-colors: none) {
-  :root:has(> body.configurator) {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, currentColor 65%, transparent) transparent;
-  }
-}
 @media (max-width: 78rem) {
   #overrides [role=tab] { padding-inline: .45rem; font-size: .83rem; }
 }
