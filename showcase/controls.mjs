@@ -135,19 +135,34 @@ export function mountColourPicker(colour, label) {
     channels[2].value = Math.round(l * 100);
     paint(hex);
   }
+  const scope = document.createElement('div');
   colour.addEventListener('click', () => {
     colour.focus();
     code.value = colour.value;
     readHex();
     const host = colour.closest('[data-theme], [data-glasskit-preset]');
     const form = colour.closest('form');
-    if (form && form.contains(host)) form.after(dialog);
-    else (host && host !== document.documentElement ? host : document.body).append(dialog);
+    if (form && form.contains(host)) {
+      // Keep the dialog's form separate while preserving the trigger's local palette.
+      for (const name of ['data-glasskit-preset', 'data-theme', 'data-surface']) {
+        const value = colour.closest('[' + name + ']')?.getAttribute(name);
+        if (value == null) scope.removeAttribute(name);
+        else scope.setAttribute(name, value);
+      }
+      const style = getComputedStyle(colour);
+      for (const name of ['--glasskit-preset-tint', '--gl-color-accent']) {
+        scope.style.setProperty(name, style.getPropertyValue(name));
+      }
+      form.after(scope);
+      scope.append(dialog);
+    } else (host && host !== document.documentElement ? host : document.body).append(dialog);
     dialog.showModal();
     code.select();
   });
   dialog.addEventListener('close', () => {
-    if (!dialog.open) dialog.remove();
+    if (dialog.open) return;
+    dialog.remove();
+    scope.remove();
   });
   code.addEventListener('input', readHex);
   for (const channel of channels) channel.addEventListener('input', () => {

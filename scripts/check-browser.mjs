@@ -191,8 +191,30 @@ async function checkOptionalControls(browser) {
   await second.getByRole('tab', { name: 'Details' }).press('ArrowRight');
   assert.equal(await page.locator('#first').getByRole('tabpanel').innerText(), 'Details');
   const trigger = second.getByRole('button', { name: 'Accent' });
+  await second.evaluate(group => {
+    const form = document.createElement('form');
+    form.dataset.theme = 'dark';
+    form.dataset.glasskitPreset = '';
+    form.style.setProperty('--glasskit-preset-tint', 'teal');
+    group.before(form);
+    form.append(group);
+  });
   await trigger.click();
-  await page.getByRole('dialog').getByRole('textbox').fill('#27ac81');
+  const dialog = page.getByRole('dialog');
+  assert.deepEqual(await dialog.evaluate(el => [
+    el.closest('form') === null, el.closest('[data-theme]')?.dataset.theme,
+    el.parentElement.hasAttribute('data-glasskit-preset'),
+    getComputedStyle(el).getPropertyValue('--glasskit-preset-tint').trim(),
+  ]), [true, 'dark', true, 'teal']);
+  const field = dialog.getByRole('textbox');
+  await field.focus();
+  assert.ok(await field.evaluate(el => {
+    el.classList.add('glass-input--error');
+    const ring = getComputedStyle(el).getPropertyValue('--gl-focus-ring');
+    el.classList.remove('glass-input--error');
+    return ring.includes('color-mix') && ring !== getComputedStyle(el).getPropertyValue('--gl-focus-ring');
+  }));
+  await field.fill('#27ac81');
   await page.getByRole('button', { name: 'Done' }).click();
   assert.equal(await trigger.textContent(), '#27ac81');
   assert.equal(await page.locator('#first .glasskit-colour').textContent(), '#123abc');

@@ -123,10 +123,17 @@ export function overrideCSS(values, lock = false) {
   // Inherited declarations alone cannot beat a variable set on the control itself.
   const targets = lock ? `:where(${scope}, ${scope} *)` : scope;
   const block = (lines, selector = targets) => lines.length ? '\n' + selector + ' {\n' + lines.join('\n') + '\n}\n' : '';
+  // Leave GlassKit's error colour in control while locking the normal focus token.
+  function effectBlock(lines, selector) {
+    const ring = lines.filter(line => line.startsWith('  --gl-focus-ring:'));
+    if (!lock || !ring.length) return block(lines, selector);
+    return block(lines.filter(line => !ring.includes(line)), selector) +
+      block(ring, selector + ':not(.glass-input--error:focus)');
+  }
   let css = block(rules);
   if (effects.length || values['card-border'] != null) {
     const glass = lock ? targets + ':where(:not([data-surface="solid"], [data-surface="solid"] *))' : scope;
-    css += '\n@media (forced-colors: none) {\n' + block(effects, glass);
+    css += '\n@media (forced-colors: none) {\n' + effectBlock(effects, glass);
     if (values['inset-milk'] != null) {
       css += scope + ' :is(.glass-toggle__thumb, .glass-range) { --gl-inset-milk: var(--glasskit-thumb-light, inset 0 0 transparent); }\n';
     }
@@ -135,7 +142,7 @@ export function overrideCSS(values, lock = false) {
     // Nested scopes inherit GlassKit's reduced-transparency rules from the root.
     if (effects.length) {
       const inherit = effects.map(line => line.split(':')[0] + ': inherit;');
-      css += '@media (prefers-reduced-transparency: reduce) {\n' + targets + ':not(:root) {\n' + inherit.join('\n') + '\n}\n}\n';
+      css += '@media (prefers-reduced-transparency: reduce) {\n' + effectBlock(inherit, targets + ':not(:root)') + '}\n';
     }
     css += '}\n';
   }

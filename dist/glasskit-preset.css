@@ -9540,17 +9540,24 @@ dialog.glasskit-colour-dialog .glass-btn::before { pointer-events: none; }
   --gl-border-medium: rgb(calc(255 * var(--glasskit-preset-dark, 0)) calc(255 * var(--glasskit-preset-dark, 0)) calc(255 * var(--glasskit-preset-dark, 0)) / 40%) !important;
   --gl-gloss-card: linear-gradient(90deg, transparent, rgb(255 255 255 / 100%), transparent) !important;
   --gl-inset-subtle: inset 0 1px 1px rgb(255 255 255 / 10%) !important;
-  --gl-focus-ring: #00618c !important;
   --gl-shadow-focus: 0 0 0 2px var(--gl-focus-ring) !important;
+}
+
+:where([data-glasskit-preset], [data-glasskit-preset] *):where(:not([data-surface="solid"], [data-surface="solid"] *)):not(.glass-input--error:focus) {
+  --gl-focus-ring: #00618c !important;
 }
 [data-glasskit-preset] .glass-card { border-width: 0px; }
 @media (prefers-reduced-transparency: reduce) {
+
 :where([data-glasskit-preset], [data-glasskit-preset] *):not(:root) {
   --gl-border-medium: inherit !important;
   --gl-gloss-card: inherit !important;
   --gl-inset-subtle: inherit !important;
-  --gl-focus-ring: inherit !important;
   --gl-shadow-focus: inherit !important;
+}
+
+:where([data-glasskit-preset], [data-glasskit-preset] *):not(:root):not(.glass-input--error:focus) {
+  --gl-focus-ring: inherit !important;
 }
 }
 }
