@@ -86,11 +86,12 @@ jobs:
         shell: bash
         run: |
           tar -xOf dist/forbish-glasskit-preset-*.tgz package/dist/glasskit-preset.css > "$RUNNER_TEMP/glasskit-preset.css"
+          tar -xOf dist/forbish-glasskit-preset-*.tgz package/showcase/controls.mjs > "$RUNNER_TEMP/controls.mjs"
           node scripts/preview.mjs &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --noproxy '*' --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 --max-time 10 "$PREVIEW_URL" -o /dev/null
-          node scripts/check-browser.mjs "$RUNNER_TEMP/glasskit-preset.css"
+          node scripts/check-browser.mjs "$RUNNER_TEMP/glasskit-preset.css" "$RUNNER_TEMP/controls.mjs"
 
       - name: Stage configurator
         if: github.ref_protected && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -101,7 +102,7 @@ jobs:
           mkdir -p "$site/canyon-flow" "$site/gradient-ribbons"
           cp showcase/gradient-ribbons/{background.js,gradient-ribbons.css,gradient-ribbons.js,LICENSE} "$site/gradient-ribbons/"
           cp dist/index.html "$site/"
-          cp showcase/{compare.html,showcase.css,showcase.js,configurator.js,tuning.js,fields.mjs} "$site/"
+          cp showcase/{compare.html,showcase.css,showcase.js,configurator.js,tuning.js,fields.mjs,controls.mjs} "$site/"
           cp showcase/canyon-flow/{canyon-flow.css,canyon-flow.js,LICENSE} "$site/canyon-flow/"
           cp dist/{stock,glasskit-preset,configurator}.css "$site/dist/"
           test -f "$site/index.html"

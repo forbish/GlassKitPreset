@@ -1,14 +1,16 @@
 {
   "name": "@forbish/glasskit-preset",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "license": "MIT",
   "repository": "https://github.com/forbish/GlassKitPreset",
   "description": "Fixed glass surface settings for the forbish GlassKit fork",
   "style": "./dist/glasskit-preset.css",
   "exports": {
-    ".": "./dist/glasskit-preset.css"
+    ".": "./dist/glasskit-preset.css",
+    "./controls": "./showcase/controls.mjs"
   },
   "files": [
+    "showcase/controls.mjs",
     "assets/social-preview.jpg",
     "DEVELOPERS.md",
     "dist/glasskit-preset.css",

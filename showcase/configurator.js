@@ -1,31 +1,45 @@
-import { mountTuning, mountMotion } from './tuning.js';
+import { mountTuning } from './tuning.js';
+import { mountColourPicker } from './controls.mjs';
 
-mountMotion(() => [document.querySelector('.gradient-ribbons')]);
 const root = document.documentElement;
-const refreshTuning = mountTuning(document.querySelector('[data-glasskit-preset]'));
-const heading = document.getElementById('gradient-heading');
 const toggle = document.getElementById('theme');
-function syncTheme() {
-  root.dataset.theme = preference || systemTheme();
-  const dark = root.dataset.theme === 'dark';
-  toggle.setAttribute('aria-pressed', dark);
-  toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  heading.textContent = dark ? 'Dark gradient' : 'Light gradient';
-  refreshTuning();
+const chosen = () => preference || systemTheme();
+let preview;
+
+function syncTheme(mode) {
+  preview = mode;
+  const apply = () => {
+    root.dataset.theme = preview || chosen();
+    const dark = root.dataset.theme === 'dark';
+    toggle.setAttribute('aria-pressed', dark);
+    toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  };
+  if ((preview || chosen()) !== root.dataset.theme && document.startViewTransition &&
+      matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    document.startViewTransition(apply);
+  } else apply();
 }
-syncTheme();
+
+mountTuning(document.querySelector('[data-glasskit-preset]'), syncTheme);
+
+function followPreference() {
+  if (preview) document.querySelector(`[role="tab"][data-preview="${chosen()}"]`).click();
+  else syncTheme();
+}
 light.addEventListener('change', () => {
-  if (!preference) syncTheme();
+  if (!preference) followPreference();
 });
 toggle.addEventListener('click', () => {
-  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const next = (preview || chosen()) === 'dark' ? 'light' : 'dark';
   preference = next === systemTheme() ? null : next;
-  syncTheme();
+  followPreference();
   try {
     if (preference) localStorage.setItem('glasskit-preset-theme', preference);
     else localStorage.removeItem('glasskit-preset-theme');
   } catch {}
 });
+
+mountColourPicker(document.querySelector('#focus-ring'), 'Focus ring colour');
 
 // Leave room for Safari chrome without moving the scrollable controls.
 const pane = document.querySelector('.foreground');
@@ -46,7 +60,7 @@ if (self === top && pane && document.querySelector('.gradient-ribbons') &&
       return;
     }
     const y = parseFloat(getComputedStyle(document.body).paddingTop);
-    if (field && field === document.activeElement && pane.contains(field)) {
+    if (field && field === document.activeElement && pane.contains(field) && !field.closest('dialog')) {
       const box = field.getBoundingClientRect();
       const bounds = pane.getBoundingClientRect();
       const top = Math.max(bounds.top, viewport?.offsetTop ?? 0) + 6;

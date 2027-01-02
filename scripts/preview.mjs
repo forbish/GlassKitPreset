@@ -13,6 +13,7 @@ const files = new Map([
   ['/compare.html', ['showcase/compare.html', 'text/html']],
   ['/configurator.js', ['showcase/configurator.js', 'text/javascript']],
   ['/fields.mjs', ['showcase/fields.mjs', 'text/javascript']],
+  ['/controls.mjs', ['showcase/controls.mjs', 'text/javascript']],
   ['/tuning.js', ['showcase/tuning.js', 'text/javascript']],
   ['/gradient-ribbons/gradient-ribbons.css', ['showcase/gradient-ribbons/gradient-ribbons.css', 'text/css']],
   ['/gradient-ribbons/background.js', ['showcase/gradient-ribbons/background.js', 'text/javascript']],

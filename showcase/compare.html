@@ -33,18 +33,20 @@
     <fieldset id="tuning">
       <legend>GlassKitPreset tuning</legend>
       <div class="settings">
-        <label>Desktop blur <input id="blur" type="range"><output for="blur"></output></label>
-        <label>Compact blur <input id="compact-blur" type="range"><output for="compact-blur"></output></label>
-        <label>Nested compact blur <input id="nested-blur" type="range"><output for="nested-blur"></output></label>
+        <label>Blur <input id="blur" type="range"><output for="blur"></output></label>
+        <label>Nested blur <input id="nested-blur" type="range"><output for="nested-blur"></output></label>
         <label>Brightness multiplier <input id="brightness" type="range"><output for="brightness"></output></label>
         <label>Saturation <input id="saturation" type="range"><output for="saturation"></output></label>
         <label>Edge light <input id="edge" type="range"><output for="edge"></output></label>
         <label>Top opacity <input id="top" type="range" data-stop><output for="top"></output></label>
-        <label>Second stop opacity <input id="mid" type="range" data-stop><output for="mid"></output></label>
-        <label>Third stop opacity <input id="low" type="range" data-stop><output for="low"></output></label>
+        <label>Opacity 25% down <input id="mid" type="range" data-stop><output for="mid"></output></label>
+        <label>Opacity 55% down <input id="low" type="range" data-stop><output for="low"></output></label>
         <label>Bottom opacity <input id="bottom" type="range" data-stop><output for="bottom"></output></label>
-        <button type="button" id="reset">Reset tuning</button>
+        <button type="button" id="reset" aria-label="Reset tuning"><span>Reset</span></button>
+        <input type="file" id="preset-file" accept=".json,application/json" hidden>
+        <button type="button" id="import" disabled>Import preset.json</button>
         <button type="button" id="export" disabled>Export preset.json</button>
+        <span id="import-status" role="status"></span>
       </div>
     </fieldset>
   </header>
