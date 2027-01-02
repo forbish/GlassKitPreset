@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { cdnRecord, releaseLink, updateSubscriber } from '../scripts/update-subscriber.mjs';
 
+const cdnHeaders = { 'content-type': 'text/css; charset=utf-8', 'access-control-allow-origin': '*' };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 test('subscriber verifies the packed release independently and preserves local changes', async t => {
@@ -38,7 +39,7 @@ test('subscriber verifies the packed release independently and preserves local c
   }
   serve(archive);
   t.mock.method(globalThis, 'fetch', async request => {
-    if (request === href) return new Response(delivered);
+    if (request === href) return new Response(delivered, { headers: cdnHeaders });
     if (request === url) return new Response(bytes);
     assert.equal(request, 'https://api.github.com/repositories/1519059948/releases/tags/v' + version);
     return Response.json(metadata);
@@ -155,16 +156,23 @@ test('CDN consumers verify standalone CSS without fetching an archive', async t 
   };
   const api = 'https://api.github.com/repositories/1519059948/releases/tags/v2.0.0';
   const requests = [];
+  const headers = { ...cdnHeaders };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push(url);
     assert.equal(options.redirect, 'error');
     if (url === api) return Response.json(data);
     assert.equal(url, href);
-    return new Response(css);
+    return new Response(css, { headers });
   });
   const check = () => releaseLink('2.0.0');
   assert.deepEqual(await check(), { href, integrity: 'sha384-' + createHash('sha384').update(css).digest('base64') });
   assert.deepEqual(requests, [api, href]);
+  headers['content-type'] = 'text/html';
+  await assert.rejects(check, /MIME/);
+  headers['content-type'] = 'text/css';
+  delete headers['access-control-allow-origin'];
+  await assert.rejects(check, /CORS/);
+  Object.assign(headers, cdnHeaders);
   for (const assets of [[], [asset, asset], [{ ...asset, digest: 'sha256:' + '0'.repeat(64) }]]) {
     data.assets = assets;
     await assert.rejects(check);

@@ -15,7 +15,11 @@ const notices = {
 
 async function download(url, limit, redirect = 'error') {
   const response = await fetch(url, { redirect, signal: AbortSignal.timeout(30000) });
-  assert.equal(response.status, 200, 'GitHub download failed ' + response.status);
+  assert.equal(response.status, 200, 'Download failed ' + response.status);
+  if (url.startsWith('https://cdn.jsdelivr.net/')) {
+    assert.match(response.headers.get('content-type') ?? '', /^text\/css\s*(?:;|$)/i, 'Expected CSS MIME type');
+    assert.equal(response.headers.get('access-control-allow-origin'), '*', 'Expected public CDN CORS');
+  }
   const chunks = [];
   for await (const chunk of response.body) {
     limit -= chunk.length;
@@ -133,8 +137,18 @@ function link(version, css) {
   };
 }
 
+async function verifiedArchiveLink(version) {
+  const { css, published } = await release(version);
+  const { href, integrity } = link(version, css);
+  assert.ok((await download(href, 4194304)).equals(css), 'CDN differs from release');
+  return { href, integrity, published };
+}
+
 export async function releaseLink(version) {
-  if (!hasStandaloneCSS(version)) return link(version, (await release(version)).css);
+  if (!hasStandaloneCSS(version)) {
+    const { href, integrity } = await verifiedArchiveLink(version);
+    return { href, integrity };
+  }
   const data = await metadata(version);
   const css = await download(cdnUrl(version), 4194304);
   verifyStylesheet(data, css);
@@ -142,10 +156,8 @@ export async function releaseLink(version) {
 }
 
 export async function cdnRecord(version) {
-  const { css, published } = await release(version);
-  const { href, integrity } = link(version, css);
+  const { integrity, published } = await verifiedArchiveLink(version);
   assert.ok(Number.isFinite(Date.parse(published)), 'Missing publication time');
-  assert.ok((await download(href, 4194304)).equals(css), 'CDN differs from release');
   return { version: 'v' + version, digest: integrity, releaseTimestamp: published };
 }
 
