@@ -135,7 +135,7 @@ export function overrideCSS(values, lock = false) {
     const glass = lock ? targets + ':where(:not([data-surface="solid"], [data-surface="solid"] *))' : scope;
     css += '\n@media (forced-colors: none) {\n' + effectBlock(effects, glass);
     if (values['border-medium'] != null) {
-      const edges = scope + ' :where(.glass-input, .glass-textarea, .glass-select, .glass-pill.glasskit-theme-switch, .glasskit-tabs, .glass-toggle__track, .glasskit-sliders .glass-range, .glasskit-colour-dialog .glass-range):where(:not([data-surface="solid"], [data-surface="solid"] *))';
+      const edges = scope + ' :where(.glass-input, .glass-textarea, .glass-select, .glass-pill.glasskit-theme-switch, .glasskit-tabs, .glasskit-tabs > [role=tab], .glass-toggle__track, .glasskit-sliders .glass-range, .glasskit-colour-dialog .glass-range):where(:not([data-surface="solid"], [data-surface="solid"] *))';
       // White edges have higher contrast on dark glass. Scale the selected opacity (40% becomes 25%).
       const alpha = `calc(${values['border-medium']}% * (1 - 0.375 * ${dark}))`;
       css += block([

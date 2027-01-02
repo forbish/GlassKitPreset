@@ -63,8 +63,21 @@ async function checkButtonFeedback(browser) {
   const page = await browser.newPage();
   await page.setContent('<main data-glasskit-preset><button class="glass-btn glass-card--glow">Action</button></main>');
   await page.addStyleTag({ path: css || 'dist/glasskit-preset.css' });
-  await page.addStyleTag({ content: '* { transition: none !important }' });
   const button = page.locator('button');
+  const motion = await page.addStyleTag({ content: compilePreset('', {
+    ...defaults, transition: 0, 'transition-fast': 80, easing: 'linear',
+  }).locked });
+  await button.hover();
+  const timing = () => button.evaluate(el => {
+    const s = getComputedStyle(el);
+    return [parseFloat(s.transitionDuration), s.transitionTimingFunction.split(',')[0]];
+  });
+  assert.deepEqual(await timing(), [0, 'linear']);
+  await page.mouse.down();
+  assert.deepEqual(await timing(), [0.08, 'linear']);
+  await page.mouse.up();
+  await motion.evaluate(el => el.remove());
+  await page.addStyleTag({ content: '* { transition: none !important }' });
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion });
     await button.hover();
@@ -80,9 +93,19 @@ async function checkButtonFeedback(browser) {
     await page.mouse.up();
   }
   await page.locator('main').evaluate(main => {
-    main.innerHTML = '<div class="glasskit-tabs"><button role="tab">Settings</button></div>';
+    main.innerHTML = '<div class="glass-tab-bar glasskit-tabs"><button class="glass-tab-bar__item" role="tab" aria-selected="true">Settings</button></div>';
   });
   const tab = page.getByRole('tab');
+  if (defaults['border-medium'] != null) {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      assert.ok(await tab.evaluate(el => {
+        const edge = getComputedStyle(el.parentElement).borderBottomColor;
+        return getComputedStyle(el).borderTopColor === edge &&
+          getComputedStyle(el, '::after').borderBottomColor === edge;
+      }), theme);
+    }
+  }
   await page.mouse.move(0, 0);
   for (const state of ['rest', 'hover', 'press']) {
     if (state === 'hover') await tab.hover();
