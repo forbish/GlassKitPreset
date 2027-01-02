@@ -330,6 +330,16 @@
   border-bottom: 3px solid rgb(255 255 255 / calc(40% - 15% * var(--glasskit-preset-dark, 0)));
   pointer-events: none;
 }
+[data-surface="solid"] .glasskit-tabs > [aria-selected=true]::after,
+.glasskit-tabs[data-surface="solid"] > [aria-selected=true]::after {
+  border-color: currentColor;
+}
+@supports not ((color: color-mix(in srgb, red, blue)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))) {
+  .glasskit-tabs > [aria-selected=true]::after { border-color: currentColor; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glasskit-tabs > [aria-selected=true]::after { border-color: currentColor; }
+}
 @media (forced-colors: active) {
   .glasskit-tabs > [aria-selected=true]::after { border-color: Highlight; }
 }

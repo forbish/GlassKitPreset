@@ -168,7 +168,7 @@ async function checkFallbacks(browser) {
       mode === 'reduced' ? '(min-width: 0px)' : '(min-width: 100000px)');
     if (mode.includes('no-mix')) content = content.replaceAll('color-mix(', 'unsupported-mix(');
     if (mode.includes('no-filter')) content = content.replaceAll('backdrop-filter:', 'unsupported-filter:');
-    await page.setContent('<main tabindex="-1" data-glasskit-preset><div class="glass-card glass-card--glow"><button class="glass-pill glasskit-theme-switch">Theme</button></div></main>');
+    await page.setContent('<main tabindex="-1" data-glasskit-preset><div class="glass-card glass-card--glow"><button class="glass-pill glasskit-theme-switch">Theme</button><div class="glass-tab-bar glasskit-tabs"><button role="tab" aria-selected="true">Selected</button></div></div></main>');
     await page.addStyleTag({ content: content + '\n* { transition: none !important }' });
     for (const theme of ['dark', 'light']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
@@ -184,7 +184,11 @@ async function checkFallbacks(browser) {
         return style.backgroundImage === 'none' && ctx.getImageData(0, 0, 1, 1).data[3] === 255;
       }), mode);
       if (mode === 'reduced') assert.equal(await card.evaluate(el => getComputedStyle(el).boxShadow), 'none');
-      const button = page.locator('button');
+      assert.ok(await page.getByRole('tab').evaluate(el => {
+        const marker = getComputedStyle(el, '::after');
+        return marker.borderBottomColor === getComputedStyle(el).color && marker.borderBottomWidth === '3px';
+      }), mode);
+      const button = page.locator('.glasskit-theme-switch');
       await button.hover();
       await page.keyboard.down('Space');
       assert.ok(await button.evaluate(el => {
