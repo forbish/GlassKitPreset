@@ -11,6 +11,58 @@ The bundled GlassKit fork includes six control changes.
 
 The [dependency pin](glasskit-pin.json) records the exact fork revision. The built package includes the GlassKit MIT licence.
 
+## Consumer design checklist
+
+Use the [configurator](https://forbish.github.io/GlassKitPreset/) as the visual reference. Compare against `showcase/index.html` and `showcase/showcase.css` at the release you use. The configurator has an editable stylesheet for previews. Applications load the [fixed stylesheet](README.md#usage) once. Keep the version, integrity hash and any exact stylesheet CSP exception in sync.
+
+Set `data-theme="light"` or `data-theme="dark"` on the document. Put `data-glasskit-preset` on an ancestor of the surfaces, such as `body`. The application owns the wallpaper, palette, layout and behaviour. Let the preset supply the glass, corners, highlights and focus treatment.
+
+| Element | Expected implementation |
+| --- | --- |
+| App header and groups | Group the icon, title and theme control on a glow card. Use separate glow cards for related controls. Apply **both** `glass-card glass-card--glow`. The first class establishes nesting for descendants. The second paints the surface. |
+| Theme switch | Use the configurator's `glass-pill glasskit-theme-switch` button with both inline SVGs, an accessible name and synchronised pressed state. Keep the black sun on translucent amber and white moon on translucent violet. |
+| Common actions | Use `glass-btn glass-btn--auto glass-btn--sm glass-card--glow` inside the group. Give primary and reset actions their own translucent tints. Preserve readable icons and labels. Avoid opaque gradients, element opacity and custom corner radii. |
+| Text and numbers | Use labelled `glass-input` fields. Pair adjustable values with numeric entry where useful. Keep units visible outside the editable number. Use a consistent width and align numbers to the right. |
+| Sliders and switches | Put `glasskit-sliders` on the containing panel and `glass-range` on each slider. The ancestor selects the small light thumb. For switches use the configurator's `glass-toggle` label, native checkbox, track and thumb. Keep a keyboard path to every value. |
+| Menus and uploads | Use `glass-select glass-select--popup` on ordinary single selects and `glass-input` on visible file inputs. Preserve native fallback and avoid duplicate arrows. |
+| Page furniture | Use [shared scrollbars](#shared-scrollbars) where supported and the [version bubble](#version-bubble) at the page bottom. Put all three bubble classes on the same wrapper. Keep the entire link clickable. Never expose a private repository name or URL. |
+
+For example, the action below inherits the nested treatment from its parent. Set the primary colour with the palette rules below.
+
+```html
+<main class="app" data-glasskit-preset>
+  <section class="glass-card glass-card--glow glasskit-sliders" aria-labelledby="settings">
+    <h2 id="settings">Settings</h2>
+    <label class="glass-label" for="volume">Volume</label>
+    <input class="glass-range" id="volume" type="range" min="0" max="100">
+    <button type="button" class="primary glass-btn glass-btn--auto glass-btn--sm glass-card--glow">
+      Apply
+    </button>
+  </section>
+</main>
+```
+
+When enlarging the slider's hit area, clear the input's own border and background so only the track is painted. Keep the native appearance if the stylesheet fails to load.
+
+```css
+.glasskit-sliders .glass-range {
+  height: 36px;
+  border: 0;
+  background: transparent;
+}
+```
+
+Use `currentColor` for action icons so they stay as legible as their labels. Where custom layout requires a panel radius, reference `var(--gl-radius-card)` instead of copying its pixel value.
+
+Keep specialised behaviour such as a dual range, diagram or print layout local. Reuse the surrounding component styles. If a shared control clips on a short screen, constrain its available height and test the last option before replacing its styling.
+
+### Before sign-off
+
+1. Compare both themes on phone and desktop in Chromium and WebKit. Include the header, an open control, primary and secondary actions, a nested surface and the footer. Use the same wallpaper position when comparing revisions.
+2. Inspect computed styles on the rendered elements. Compare the outer and nested blur to `blur` and `nested-blur` in the pinned [manifest](./preset.json). Check that wallpaper detail shows through the surface and buttons. A local background, filter, pseudo-element or opaque tint can hide the shared treatment even when the classes are correct.
+3. Check keyboard focus, contrast over light and dark wallpaper, tab order, final menu option and whole footer hit area. Verify reduced motion, reduced transparency, forced colours and a blocked stylesheet. Keep solid fallbacks readable. Confirm any offline or print output separately.
+4. Record screenshots, the app version, the preset pin and any deliberate exceptions in the consumer review. Require visual sign-off before removing a working fallback.
+
 ## Choose an application palette
 
 Use a light and a dark shade from the application palette for the surface tint. Let secondary actions inherit it. Give the primary action a deeper accent and reserve a distinct warning colour for destructive actions. Keep labels and focus indicators legible over both the lightest and darkest parts of the wallpaper. Test solid and reduced-transparency modes as well.
