@@ -6,7 +6,9 @@ Run the Matt Pocock setup skill once at project inception when available. Use th
 
 When implementing or reviewing a consumer, follow the [consumer design checklist](DEVELOPERS.md#consumer-design-checklist). Compare the rendered result with [the configurator](showcase/index.html) and its [styles](showcase/showcase.css). Use the files from the consumer's pinned release. A valid CDN link alone does not establish visual parity.
 
-Keep application colours, content and layout local. Use the shared components for common controls. Document exceptions with the behaviour they protect and a regression check. Ask consumer owners to reference this checklist from their own project instructions. Installing a stylesheet does not install these instructions.
+Do not override preset definitions in consumer code. Use shared classes and documented palette hooks. Keep application layout, content and behaviour local. For missing functionality, extend the smallest component needed and scope its styles to the new behaviour. Fix shared defects in GlassKitPreset or GlassKit.
+
+On adoption and every upgrade, inspect winning styles in both themes. Remove redundant overrides, including inline styles and script assignments. Record any necessary adaptation and its regression test. Link the checklist from consumer project instructions so future agents see it even when the app uses only the CDN.
 
 ## Agent skills
 

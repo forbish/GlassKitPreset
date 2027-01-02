@@ -544,10 +544,19 @@ for (const engine of [chromium, webkit]) {
     await editor.setViewportSize({ width: 1200, height: 780 });
     const slider = editor.locator('#blur');
     const number = editor.getByRole('spinbutton', { name: 'Blur px', exact: true });
-    if (defaults['border-medium'] != null) {
-      await editor.waitForFunction(alpha => getComputedStyle(document.querySelector('.tuning-value input[type=number]')).borderColor ===
-        `rgba(255, 255, 255, ${alpha})`, defaults['border-medium'] / 100);
+    async function checkFieldEdge(factor) {
+      if (defaults['border-medium'] == null) return;
+      await editor.waitForFunction(alpha => {
+        const sample = document.createElement('span');
+        sample.style.color = `rgb(255 255 255 / ${alpha})`;
+        const selected = document.querySelector('.glasskit-tabs > [aria-selected=true]');
+        const accent = getComputedStyle(selected, '::after');
+        return accent.borderBottomWidth === '3px' && accent.borderBottomColor === sample.style.color &&
+          ['.tuning-value input[type=number]', '#theme', '.tuning-actions .glass-toggle__track', '.glasskit-tabs'].every(selector =>
+          getComputedStyle(document.querySelector(selector)).borderBottomColor === sample.style.color);
+      }, defaults['border-medium'] * factor / 100);
     }
+    await checkFieldEdge(1);
     assert.equal(await editor.getByRole('spinbutton').count(), 9);
     assert.equal(await slider.inputValue(), String(defaults.blur));
     assert.ok(await editor.locator('#tuning input[type=range]').evaluateAll(nodes => nodes.every(n => n.tabIndex === -1)));
@@ -582,6 +591,7 @@ for (const engine of [chromium, webkit]) {
     assert.ok(await switcher.locator('.moon').isHidden());
     assert.equal(await editor.getByRole('tab', { selected: true }).innerText(), 'Light Gradient');
     await switcher.click();
+    await checkFieldEdge(0.625);
     assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
     assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'dark');
     assert.ok(await switcher.locator('.moon').isVisible());

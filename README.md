@@ -8,12 +8,12 @@ A transparent preset for [GlassKit](https://github.com/forbish/GlassKit) with co
 
 ## Usage
 
-Load this stylesheet once. It includes GlassKit. For the latest published example, see the [release README](https://github.com/forbish/GlassKitPreset/releases/latest) and open the linked tag before copying a development pin.
+Load this stylesheet once. It includes GlassKit.
 
 ```html
 <link rel="stylesheet"
   href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.1/dist/glasskit-preset.css"
-  integrity="sha384-cxB8gUBy9WGCD2Z2D259M3JrjKFP0laU8LWQygUUBLv2wTHqkgAU57kQTvJyV29a"
+  integrity="sha384-c8rQS23ebJ14kdO1K65cA1UbBEUk9+xlt81atFvg3ldKjjYnvff+ux17HF8CAp87"
   crossorigin="anonymous">
 
 <section data-glasskit-preset>
@@ -21,7 +21,7 @@ Load this stylesheet once. It includes GlassKit. For the latest published exampl
 </section>
 ```
 
-Set `--glasskit-preset-tint` on a card to match your palette. See the [consumer design checklist](DEVELOPERS.md#consumer-design-checklist) for controls and layout.
+Set `--glasskit-preset-tint` on a card to match your palette. Keep shared control styles intact. See the [consumer design checklist](DEVELOPERS.md#consumer-design-checklist) for controls and layout.
 
 ## Make it yours
 

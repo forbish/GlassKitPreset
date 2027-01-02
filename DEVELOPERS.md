@@ -42,19 +42,17 @@ For example, the action below inherits the nested treatment from its parent. Set
 </main>
 ```
 
-When enlarging the slider's hit area, clear the input's own border and background so only the track is painted. Keep the native appearance if the stylesheet fails to load.
+### Keep shared controls consistent
 
-```css
-.glasskit-sliders .glass-range {
-  height: 36px;
-  border: 0;
-  background: transparent;
-}
-```
+**Do not override preset definitions.** Choose the supplied variant and use `--glasskit-preset-tint` for your palette. Leave the preset’s dimensions, corner radii, gradients, transparency, blur, edges, shadows, focus and interaction states intact. This includes the theme switch and neutral button tints. Avoid replacing them through local selectors, custom property assignments, inline styles, scripts or overlays.
+
+For a new control or behaviour, compose existing parts first. Scope any additional rules to the new feature. Keep layout constraints on the surrounding container where possible. Preserve accessibility and offline fallbacks and test that they do not change normal rendering. Report reusable fixes here so every subscriber benefits.
+
+On each upgrade, compare the rendered control with the pinned example. Inspect the winning declarations in developer tools, including hover, pressed and keyboard focus states. Remove superseded workarounds and test the affected behaviour. Link this checklist from the consumer’s agent instructions.
 
 Use `currentColor` for action icons so they stay as legible as their labels. Where custom layout requires a panel radius, reference `var(--gl-radius-card)` instead of copying its pixel value.
 
-Keep specialised behaviour such as a dual range, diagram or print layout local. Reuse the surrounding component styles. If a shared control clips on a short screen, constrain its available height and test the last option before replacing its styling.
+Keep specialised behaviour such as a dual range, diagram or print layout local. Reuse the surrounding component styles. If a shared control clips on a short screen, constrain its available height and test the last option without replacing its styling.
 
 ### Before sign-off
 

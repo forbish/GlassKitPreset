@@ -9444,7 +9444,7 @@ SOFTWARE.
 
 /* Feedback belongs on the action, never on its containing card. */
 @media (forced-colors: none) {
-  [data-glasskit-preset] .glass-btn:is(.glass-card--glow, .glass-btn--secondary):not(:disabled, [aria-disabled="true"], [data-surface="solid"], [data-surface="solid"] *) {
+  [data-glasskit-preset] :is(.glass-btn.glass-card--glow, .glass-btn.glass-btn--secondary, .glasskit-tabs > [role=tab]):not(:disabled, [aria-disabled="true"], [data-surface="solid"], [data-surface="solid"] *) {
     transform: none;
     @media (prefers-reduced-motion: no-preference) {
       transition: transform 180ms ease-out, border-color 180ms, box-shadow 180ms, background-color 180ms;
@@ -9484,22 +9484,44 @@ SOFTWARE.
   justify-content: flex-start;
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding: 0;
+  gap: 6px;
+  padding: 4px 4px 0;
   margin-bottom: 1rem;
 }
 .glasskit-tabs > [role=tab] {
   flex: none;
   padding: .65rem .55rem;
-  border-radius: .7rem .7rem 0 0;
+  position: relative;
+  justify-content: center;
+  min-height: var(--gl-btn-height-sm, 36px);
+  border-radius: var(--gl-btn-radius-sm, 20px) var(--gl-btn-radius-sm, 20px) 0 0;
   font: inherit;
   font-size: .9rem;
   font-weight: 600;
   color: inherit;
 }
-.glasskit-tabs > [role=tab]:hover { background: var(--gl-surface-2); }
-.glasskit-tabs > [aria-selected=true] {
-  background: var(--gl-surface-3);
-  box-shadow: inset 0 -3px var(--gl-focus-ring);
+@media (forced-colors: none) {
+  .glasskit-tabs > [role=tab]:where(:not([data-surface="solid"] *)) {
+    border: 1px solid var(--gl-border-medium);
+    border-bottom: none;
+    background: var(--gl-gloss-droplet) var(--glasskit-preset-tint, transparent);
+    backdrop-filter: blur(var(--gl-blur-soft));
+    -webkit-backdrop-filter: blur(var(--gl-blur-soft));
+    box-shadow: var(--gl-shadow-btn), var(--gl-inset-strong);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glasskit-tabs > [role=tab] { background: Canvas; color: CanvasText; box-shadow: none; }
+  }
+}
+.glasskit-tabs > [aria-selected=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 3px solid var(--gl-border-medium);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .glasskit-tabs > [aria-selected=true]::after { border-color: Highlight; }
 }
 .glasskit-tabs > [role=tab]:focus-visible { outline: 2px solid var(--gl-focus-ring); outline-offset: -2px; }
 .glasskit-tabs > [hidden], [role=tabpanel][data-glasskit-panel][hidden] { display: none; }
@@ -9633,8 +9655,10 @@ dialog.glasskit-colour-dialog .glass-btn::before { pointer-events: none; }
   --gl-focus-ring: #00618c !important;
 }
 
-[data-glasskit-preset] :where(.glass-input, .glass-textarea, .glass-select):where(:not([data-surface="solid"], [data-surface="solid"] *)) {
-  --gl-border-medium: rgb(255 255 255 / 40%) !important;
+[data-glasskit-preset] :where(.glass-input, .glass-textarea, .glass-select, .glass-pill.glasskit-theme-switch, .glasskit-tabs, .glass-toggle__track, .glasskit-sliders .glass-range, .glasskit-colour-dialog .glass-range):where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+  --gl-border-medium: rgb(255 255 255 / calc(40% * (1 - 0.375 * var(--glasskit-preset-dark, 0)))) !important;
+  --gl-border-warm: var(--gl-border-medium) !important;
+  --gl-range-track-border: var(--gl-border-medium) !important;
 }
 [data-glasskit-preset] .glass-card { border-width: 0px; }
 @media (prefers-reduced-transparency: reduce) {

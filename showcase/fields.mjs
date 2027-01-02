@@ -135,8 +135,14 @@ export function overrideCSS(values, lock = false) {
     const glass = lock ? targets + ':where(:not([data-surface="solid"], [data-surface="solid"] *))' : scope;
     css += '\n@media (forced-colors: none) {\n' + effectBlock(effects, glass);
     if (values['border-medium'] != null) {
-      const entries = scope + ' :where(.glass-input, .glass-textarea, .glass-select):where(:not([data-surface="solid"], [data-surface="solid"] *))';
-      css += block(['  --gl-border-medium: ' + white(values['border-medium']) + ';'], entries);
+      const edges = scope + ' :where(.glass-input, .glass-textarea, .glass-select, .glass-pill.glasskit-theme-switch, .glasskit-tabs, .glass-toggle__track, .glasskit-sliders .glass-range, .glasskit-colour-dialog .glass-range):where(:not([data-surface="solid"], [data-surface="solid"] *))';
+      // White edges have higher contrast on dark glass. Scale the selected opacity (40% becomes 25%).
+      const alpha = `calc(${values['border-medium']}% * (1 - 0.375 * ${dark}))`;
+      css += block([
+        `  --gl-border-medium: rgb(255 255 255 / ${alpha});`,
+        '  --gl-border-warm: var(--gl-border-medium);',
+        '  --gl-range-track-border: var(--gl-border-medium);',
+      ], edges);
     }
     if (values['inset-milk'] != null) {
       css += scope + ' :is(.glass-toggle__thumb, .glass-range) { --gl-inset-milk: var(--glasskit-thumb-light, inset 0 0 transparent); }\n';
