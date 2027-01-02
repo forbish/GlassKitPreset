@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { advanced, fields, groups, overrideCSS } from '../showcase/fields.mjs';
+import { checkFile } from './check-file.mjs';
+import { checkPickerPreview } from './check-picker-preview.mjs';
 import { compilePreset } from './preset.mjs';
 
 const require = createRequire(import.meta.url);
@@ -219,6 +221,8 @@ async function checkOptionalControls(browser) {
   assert.equal(await trigger.textContent(), '#27ac81');
   assert.equal(await page.locator('#first .glasskit-colour').textContent(), '#123abc');
   assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  await checkPickerPreview(page);
+  await checkFile(page);
   await page.close();
 }
 
@@ -598,6 +602,20 @@ for (const engine of [chromium, webkit]) {
     const scrollTheme = () => bar.evaluate(n => getComputedStyle(n).scrollbarColor);
     assert.ok(await bar.evaluate(n => n.scrollWidth > n.clientWidth));
     const darkScrollbar = await scrollTheme();
+    if (darkScrollbar) {
+      for (const selector of ['html', '.foreground']) {
+        const scroller = editor.locator(selector);
+        const original = await scroller.evaluate(el => getComputedStyle(el).scrollbarColor);
+        assert.notEqual(original, 'auto');
+        assert.ok(await scroller.evaluate(el => {
+          const before = getComputedStyle(el).scrollbarColor;
+          el.style.setProperty('--glasskit-scrollbar-thumb', 'magenta');
+          const tinted = getComputedStyle(el).scrollbarColor;
+          el.style.removeProperty('--glasskit-scrollbar-thumb');
+          return tinted !== before;
+        }));
+      }
+    }
     await tabs.first().press('ArrowLeft');
     assert.equal(await tabs.last().getAttribute('aria-selected'), 'true');
     assert.equal(await editor.getByRole('tabpanel').count(), 1);
@@ -648,8 +666,12 @@ for (const engine of [chromium, webkit]) {
     assert.ok(await editor.locator('.glasskit-colour-dialog').isVisible());
     await editor.locator('.glasskit-colour-dialog input[type=range]').first().fill('120');
     assert.match(await editor.locator('.glasskit-colour-code input').inputValue(), /^#00[0-9a-f]{2}00$/);
+    const focusColour = () => colour.evaluate(el => getComputedStyle(el).getPropertyValue('--gl-focus-ring').trim());
     await editor.locator('.glasskit-colour-code input').fill('#aa2266');
+    assert.equal(await focusColour(), '#aa2266');
+    assert.equal(await colour.evaluate(el => el.value), '#00618c');
     await editor.keyboard.press('Escape');
+    await editor.waitForFunction(value => getComputedStyle(document.querySelector('#focus-ring')).getPropertyValue('--gl-focus-ring').trim() === value, '#00618c');
     assert.equal(await colour.textContent(), '#00618c');
     assert.ok(await colour.evaluate(button => document.activeElement === button));
     await colour.click();

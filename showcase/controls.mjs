@@ -110,6 +110,13 @@ export function mountColourPicker(colour, label) {
   dialog.querySelector('h2').textContent = label;
   const code = dialog.querySelector('input[pattern]');
   const channels = [...dialog.querySelectorAll('input[type=range]')];
+  let previewing = false;
+  function preview(value, cancelled = false) {
+    previewing = !cancelled;
+    colour.dispatchEvent(new CustomEvent('glasskit-preview', {
+      bubbles: true, detail: { value: value.toLowerCase(), cancelled },
+    }));
+  }
   function paint(hex) {
     dialog.style.setProperty('--chip', hex);
     const [h, s] = channels.map(input => input.value);
@@ -118,6 +125,7 @@ export function mountColourPicker(colour, label) {
     channels.forEach((input, i) => {
       input.previousElementSibling.textContent = input.value + (i ? '%' : '°');
     });
+    if (dialog.open) preview(hex);
   }
   function readHex() {
     if (!code.validity.valid) return;
@@ -137,6 +145,8 @@ export function mountColourPicker(colour, label) {
   }
   const scope = document.createElement('div');
   colour.addEventListener('click', () => {
+    // A new open can precede the queued close event from a cancelled edit.
+    if (previewing) preview(colour.value, true);
     colour.focus();
     code.value = colour.value;
     readHex();
@@ -163,6 +173,7 @@ export function mountColourPicker(colour, label) {
     if (dialog.open) return;
     dialog.remove();
     scope.remove();
+    if (previewing) preview(colour.value, true);
   });
   code.addEventListener('input', readHex);
   for (const channel of channels) channel.addEventListener('input', () => {
@@ -178,6 +189,7 @@ export function mountColourPicker(colour, label) {
   });
   dialog.querySelector('button[type=button]').addEventListener('click', () => dialog.close());
   dialog.querySelector('form').addEventListener('submit', () => {
+    previewing = false;
     commit('#' + code.value.slice(-6).toLowerCase());
   });
 }

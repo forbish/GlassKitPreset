@@ -179,6 +179,11 @@ export function mountTuning(preset, syncTheme) {
     if (manifest) sheet.textContent = overrideCSS(manifest);
   }
 
+  document.querySelector('#focus-ring')?.addEventListener('glasskit-preview', ({ detail }) => {
+    const manifest = readManifest();
+    if (manifest) updatePreview(detail.cancelled ? manifest : { ...manifest, 'focus-ring': detail.value });
+  });
+
   function refreshTuning() {
     const manifest = readManifest();
     if (!manifest) return;

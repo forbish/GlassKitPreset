@@ -255,9 +255,9 @@
 .glasskit-tabs > [role=tab]:focus-visible { outline: 2px solid var(--gl-focus-ring); outline-offset: -2px; }
 .glasskit-tabs > [hidden], [role=tabpanel][data-glasskit-panel][hidden] { display: none; }
 @media (forced-colors: none) {
-  .glass-tab-bar.glasskit-tabs {
+  .glasskit-scrollbar, .glass-tab-bar.glasskit-tabs {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, currentColor 65%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--glasskit-scrollbar-thumb, currentColor) 65%, transparent) transparent;
   }
 }
 
@@ -319,4 +319,36 @@ dialog.glasskit-colour-dialog .glass-btn::before { pointer-events: none; }
 @media (forced-colors: active) {
   :is(.glasskit-sliders, .glasskit-colour-dialog) .glass-range::-webkit-slider-thumb { background: ButtonText; }
   :is(.glasskit-sliders, .glasskit-colour-dialog) .glass-range::-moz-range-thumb { background: ButtonText; }
+}
+
+/* Native upload field. Keep the browser's localized action, filename and chooser. */
+[data-glasskit-preset] .glass-input[type="file"] {
+  min-inline-size: 0;
+  padding: 2px;
+  padding-inline-end: .75em;
+}
+[data-glasskit-preset] .glass-input[type="file"]:enabled { cursor: pointer; }
+[data-glasskit-preset] .glass-input[type="file"]::file-selector-button {
+  box-sizing: border-box;
+  block-size: 100%;
+  margin: 0;
+  margin-inline-end: .6em;
+  padding: 0 .75em;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+  background: var(--gl-gloss-droplet) var(--glasskit-preset-tint, var(--gl-surface-2));
+  border: 1px solid var(--gl-border-medium);
+  border-radius: var(--gl-btn-radius-sm, var(--gl-radius-input));
+}
+[data-glasskit-preset] .glass-input[type="file"]:enabled:hover::file-selector-button {
+  background-color: var(--gl-surface-3);
+}
+[data-glasskit-preset] .glass-input[type="file"]:is([data-surface="solid"], [data-surface="solid"] *)::file-selector-button {
+  background: var(--gl-surface-2);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  [data-glasskit-preset] .glass-input[type="file"]::file-selector-button {
+    background: var(--gl-surface-2);
+  }
 }

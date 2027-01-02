@@ -11,6 +11,30 @@ The bundled GlassKit fork includes six control changes.
 
 The [dependency pin](glasskit-pin.json) records the exact fork revision. The built package includes the GlassKit MIT licence.
 
+## Choose an application palette
+
+Use a light and a dark shade from the application palette for the surface tint. Let secondary actions inherit it. Give the primary action a deeper accent and reserve a distinct warning colour for destructive actions. Keep labels and focus indicators legible over both the lightest and darkest parts of the wallpaper. Test solid and reduced-transparency modes as well.
+
+The configurator uses these colours on its glass surfaces and on buttons with `glass-btn glass-btn--auto glass-card--glow`. Replace the colours to suit your application. Tint applies to the surface only. Leave opacity, backdrop filters and the shared theme icons alone.
+
+```css
+.app { --glasskit-preset-tint: rgb(174 247 255 / 18%); }
+.app .primary { --glasskit-preset-tint: rgb(0 97 140 / 30%); }
+.app .reset { --glasskit-preset-tint: rgb(255 85 70 / 34%); }
+
+[data-theme="dark"] .app { --glasskit-preset-tint: rgb(0 97 140 / 18%); }
+[data-theme="dark"] .app .primary { --glasskit-preset-tint: rgb(0 49 70 / 36%); }
+[data-theme="dark"] .app .reset { --glasskit-preset-tint: rgb(176 20 30 / 38%); }
+```
+
+## Shared scrollbars
+
+Add `class="glasskit-scrollbar"` to the scrolling element or to `html` for the page. The thumb follows the text colour. Set `--glasskit-scrollbar-thumb` to a contrasting palette colour to tint it. Tab strips use the same styling automatically. Forced colours and platforms with overlay scrollbars retain native behaviour.
+
+## Native file uploads
+
+Use `<input class="glass-input" type="file">` inside a preset surface. The browser supplies the localised button, filename and chooser. Associate a label as usual. Keep hidden file inputs unstyled when using a custom import button.
+
 ## Optional controls
 
 The stylesheet works alone. Import the controls only where needed. They use the existing preset CSS and native buttons, with no automatic mounting or other dependencies. Serve the module from the same package version as the stylesheet. For static sites, the module file is `showcase/controls.mjs` in the archive. Serve it locally as JavaScript or bundle it with the app.
@@ -35,13 +59,17 @@ select(first);
 
 const accent = group.querySelector('#accent');
 mountColourPicker(accent, 'Project accent');
-accent.addEventListener('change', () => {
+function tint(value) {
   group.style.setProperty('--glasskit-preset-tint',
-    'color-mix(in srgb, ' + accent.value + ' 18%, transparent)');
-});
+    'color-mix(in srgb, ' + value + ' 18%, transparent)');
+}
+accent.addEventListener('glasskit-preview', event => tint(event.detail.value));
+accent.addEventListener('change', () => tint(accent.value));
 ```
 
 Mount each group once with a unique id. Register the panels and select the initial tab explicitly. Left and Right wrap among visible enabled tabs. Home and End go to the first and last. Give text-only panels a tab stop. Without the module the sections remain readable.
+
+For live feedback, listen for the bubbling `glasskit-preview` event. Valid edits supply `detail.value` without changing the button value. Cancelling a preview sends the committed colour with `detail.cancelled` set to true. Only persist changes on `change`. The native fallback supports commit only.
 
 Start the button with a six-digit hex colour including the leading hash. Done updates its value and emits bubbling input and change events. Cancel and Escape discard edits. Browsers without modal dialog support use the native colour chooser. After setting the value programmatically, call `paintColour(button)` to refresh its label and swatch.
 
