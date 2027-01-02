@@ -14,6 +14,11 @@
       "version": "v2.0.0",
       "digest": "sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H",
       "releaseTimestamp": "2027-01-02T06:23:34Z"
+    },
+    {
+      "version": "v2.0.1",
+      "digest": "sha384-ASgjq2YKkgWU0RxRO+J7avagBmDLhuqROmC7QvmZYg5a+TfAal+dHIP+oH+A/KwD",
+      "releaseTimestamp": "2027-01-02T14:59:16Z"
     }
   ]
 }
