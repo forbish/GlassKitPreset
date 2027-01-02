@@ -150,7 +150,9 @@ Keep the bubble centred about 16px above the page bottom, clear of the safe area
 
 ## Visual settings
 
-Set `data-theme="light"` or `data-theme="dark"` on the document. The preset styles the configurator's `glass-pill glasskit-theme-switch` button with inline SVG shapes named `sun` and `moon`. The nearest theme selects a black sun on amber or a white moon on violet. Inside a glass card, the switch follows the preset's nested blur. Applications handle theme selection and persistence.
+Set `data-theme="light"` or `data-theme="dark"` on the document. The preset styles the configurator's `glass-pill glasskit-theme-switch` button with inline SVG shapes named `sun` and `moon`. The nearest theme selects a black sun on amber or a white moon on violet. Standalone switches and neutral actions share the first panel’s four reflection stops and backdrop filter. The switch uses `--glasskit-switch-tint` (amber #FFB020 or violet #6B3DBE). Use `<button class="glass-pill glasskit-neutral" aria-label="Print">…</button>` for a grey #808080 icon action. Each tint has 25% alpha. Keep the foreground opaque and omit local backgrounds, filters and extra glow classes. Use `--glasskit-preset-tint` for the project palette on cards.
+
+Inside a glass card, the switch follows the preset's nested blur. Applications handle theme selection and persistence.
 
 Keep the toggle's accessible name stable and set `aria-pressed` to match dark mode. Mark decorative SVGs with `aria-hidden="true"`. Both shared controls respect reduced motion.
 
