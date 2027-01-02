@@ -39,60 +39,96 @@
       </g>
     </svg>
     <div><h1>GlassKit Preset Configurator</h1><p>Fine-tune how light, colour and detail pass through the glass.</p></div>
-    <nav aria-label="Project">
-      <a class="github repo glass-btn glass-btn--auto glass-btn--sm glass-btn--secondary" href="https://github.com/forbish/GlassKitPreset" aria-label="GlassKitPreset on GitHub">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><g id="github-mark"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></g></svg>GitHub
-      </a>
-      <button type="button" class="glass-pill" id="motion" aria-label="Pause background" title="Pause background" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14m8-14v14"/><path class="play" d="M7 4v16l12-8Z"/></svg>
-      </button>
-      <button type="button" class="glass-pill" id="theme" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
-          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></g>
-        </svg>
-      </button>
-    </nav>
+    <button type="button" class="glass-pill glasskit-theme-switch" id="theme" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <g class="sun">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+        </g>
+        <path class="moon" d="M20.6 15.2A8.6 8.6 0 0 1 8.8 3.4a8.7 8.7 0 1 0 11.8 11.8Z"/>
+      </svg>
+    </button>
   </header>
-  <section id="tuning" class="glass-card glass-card--glow" aria-label="Glass settings">
-    <div class="tuning-groups">
-      <section class="glass-card glass-card--glow tuning-group" aria-labelledby="surface-heading">
-        <h2 id="surface-heading">Surface</h2>
-        <div class="tuning-controls">
-          <div class="tuning-control"><label class="glass-label" for="blur">Desktop blur</label><input class="glass-range" id="blur" type="range"></div>
-          <div class="tuning-control"><label class="glass-label" for="compact-blur">Compact blur</label><input class="glass-range" id="compact-blur" type="range"></div>
-          <div class="tuning-control"><label class="glass-label" for="nested-blur">Nested compact blur</label><input class="glass-range" id="nested-blur" type="range"></div>
-          <div class="tuning-control"><label class="glass-label" for="brightness">Brightness multiplier</label><input class="glass-range" id="brightness" type="range"></div>
-          <div class="tuning-control"><label class="glass-label" for="saturation">Saturation</label><input class="glass-range" id="saturation" type="range"></div>
-          <div class="tuning-control"><label class="glass-label" for="edge">Edge light</label><input class="glass-range" id="edge" type="range"></div>
-        </div>
-      </section>
-      <section class="glass-card glass-card--glow tuning-group" data-density="compact" aria-labelledby="gradient-heading">
-        <h2 id="gradient-heading">Light gradient</h2>
-        <div class="tuning-controls">
-          <div class="tuning-control"><label class="glass-label" for="top">Top opacity</label><input class="glass-range" id="top" type="range" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="mid">Second stop opacity</label><input class="glass-range" id="mid" type="range" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="low">Third stop opacity</label><input class="glass-range" id="low" type="range" data-stop></div>
-          <div class="tuning-control"><label class="glass-label" for="bottom">Bottom opacity</label><input class="glass-range" id="bottom" type="range" data-stop></div>
-        </div>
-      </section>
+  <noscript>Enable JavaScript to preview, import or export settings. The preset stylesheet works without JavaScript.</noscript>
+  <section id="tuning" class="glass-card glass-card--glow glasskit-sliders" aria-labelledby="settings-heading">
+    <h2 id="settings-heading">Settings</h2>
+    <div class="tuning-controls">
+      <div class="tuning-control"><label class="glass-label" for="blur">Blur</label><input class="glass-range" id="blur" type="range"></div>
+      <div class="tuning-control"><label class="glass-label" for="nested-blur">Nested blur</label><input class="glass-range" id="nested-blur" type="range"></div>
+      <div class="tuning-control"><label class="glass-label" for="brightness">Brightness multiplier</label><input class="glass-range" id="brightness" type="range"></div>
+      <div class="tuning-control"><label class="glass-label" for="saturation">Saturation</label><input class="glass-range" id="saturation" type="range"></div>
+      <div class="tuning-control"><label class="glass-label" for="edge">Edge light</label><input class="glass-range" id="edge" type="range"></div>
     </div>
+    <div id="overrides" class="glass-card glass-card--glow tuning-group">
+      <section data-preview="light" data-density="compact" aria-labelledby="light-heading">
+        <h3 id="light-heading">Light Gradient</h3>
+        <div class="tuning-controls">
+          <div class="tuning-control"><label class="glass-label" for="light-top">Top edge</label><input class="glass-range" id="light-top" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="light-mid">25% down</label><input class="glass-range" id="light-mid" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="light-low">55% down</label><input class="glass-range" id="light-low" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="light-bottom">Bottom edge</label><input class="glass-range" id="light-bottom" type="range"></div>
+        </div>
+      </section>
+      <section data-preview="dark" data-density="compact" aria-labelledby="dark-heading">
+        <h3 id="dark-heading">Dark Gradient</h3>
+        <div class="tuning-controls">
+          <div class="tuning-control"><label class="glass-label" for="dark-top">Top edge</label><input class="glass-range" id="dark-top" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="dark-mid">25% down</label><input class="glass-range" id="dark-mid" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="dark-low">55% down</label><input class="glass-range" id="dark-low" type="range"></div>
+          <div class="tuning-control"><label class="glass-label" for="dark-bottom">Bottom edge</label><input class="glass-range" id="dark-bottom" type="range"></div>
+        </div>
+      </section>
+      <div id="advanced-groups"></div>
+      <div class="glass-card glass-card--glow sample">
+        <strong class="glass-label">Control preview</strong>
+        <span data-for="light dark" class="sample-gradient">Glass surface</span>
+        <small data-for="typography">Small text</small>
+        <span data-for="typography" class="sample-body">Body text</span>
+        <strong data-for="typography">Semibold</strong>
+        <input data-for="borders controls spacing focus" class="glass-input" id="sample-field" aria-label="Preview field" placeholder="Try typing here">
+        <button data-for="borders controls spacing focus" type="button" class="glass-btn glass-btn--secondary" id="sample-button">Focus field</button>
+        <button data-for="borders controls spacing" type="button" class="glass-btn glass-btn--secondary glass-btn--sm" id="sample-clear">Clear</button>
+        <button data-for="shadows typography" type="button" class="glass-btn glass-btn--secondary" id="sample-like" aria-pressed="false">Favourite</button>
+        <button data-for="shadows" type="button" class="glass-pill" id="sample-star" aria-label="Favourite star" aria-pressed="false">☆</button>
+        <label data-for="controls reflections motion" class="glass-toggle">
+          <input type="checkbox" class="glass-toggle__input" role="switch">
+          <span class="glass-toggle__track"><span class="glass-toggle__thumb"></span></span>
+          <span class="glass-toggle__label">Switch</span>
+        </label>
+        <label data-for="controls reflections motion" class="glass-checkbox">
+          <input type="checkbox" class="glass-checkbox__input">
+          <span class="glass-checkbox__box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></span>
+          <span class="glass-checkbox__label">Checkbox</span>
+        </label>
+      </div>
+    </div>
+    <p id="import-status" role="status"></p>
     <footer class="tuning-actions">
-      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-btn--secondary" id="reset" aria-label="Reset tuning">
+      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="reset" aria-label="Reset tuning">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
-        Reset
+        <span>Reset</span>
       </button>
-      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-btn--primary" id="export" aria-label="Export preset.json" disabled>
+      <label class="glass-toggle">
+        <input class="glass-toggle__input" type="checkbox" role="switch" id="advanced" aria-controls="advanced-groups">
+        <span class="glass-toggle__track"><span class="glass-toggle__thumb"></span></span>
+        <span class="glass-toggle__label">Advanced</span>
+      </label>
+      <input type="file" id="preset-file" accept=".json,application/json" hidden>
+      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="import" aria-label="Import preset.json" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+        Import
+      </button>
+      <button type="button" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="export" aria-label="Export preset.json" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
         Export
       </button>
     </footer>
   </section>
-  <footer class="glass-card glass-card--glow signature">
-    <a class="github" href="https://github.com/forbish">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github-mark"/></svg>@forbish
+  <footer class="glass-card glass-card--glow glasskit-signature signature">
+    <a class="github" href="https://github.com/forbish/GlassKitPreset" tabindex="0">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>
+      <span>forbish/GlassKitPreset - v{{version}}</span>
     </a>
-    <span>- v{{version}}</span>
   </footer>
 </main>
 </div>

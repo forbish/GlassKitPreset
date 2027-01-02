@@ -13,9 +13,13 @@ const notices = {
   'dist/GlassKit-LICENSE': '6d6cb76b8562617afa7207f95f987b0948ab1004cefa52688c7f4021e58eef1a',
 };
 
-async function download(url, limit) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  assert.equal(response.status, 200, 'GitHub download failed ' + response.status);
+async function download(url, limit, redirect = 'error') {
+  const response = await fetch(url, { redirect, signal: AbortSignal.timeout(30000) });
+  assert.equal(response.status, 200, 'Download failed ' + response.status);
+  if (url.startsWith('https://cdn.jsdelivr.net/')) {
+    assert.match(response.headers.get('content-type') ?? '', /^text\/css\s*(?:;|$)/i, 'Expected CSS MIME type');
+    assert.equal(response.headers.get('access-control-allow-origin'), '*', 'Expected public CDN CORS');
+  }
   const chunks = [];
   for await (const chunk of response.body) {
     limit -= chunk.length;
@@ -32,11 +36,14 @@ function unpack(bytes) {
     'glasskit.json', 'preset.json', 'DEVELOPERS.md', 'README.md']);
   const files = new Map();
   let offset = 0;
-  while (pending.size) {
+  const controls = 'showcase/controls.mjs';
+  while (pending.size || tar[offset]) {
     const h = tar.subarray(offset, offset + 512);
     assert.equal(h.length, 512);
     const name = h.toString('latin1', 0, 100).replace(/\0+$/, '');
-    assert.ok(name.startsWith('package/') && pending.delete(name.slice(8)), 'Unexpected archive member');
+    const path = name.slice(8);
+    assert.ok(name.startsWith('package/') && (pending.delete(path) ||
+      (path === controls && !files.has(path))), 'Unexpected archive member');
     assert.equal(h.toString('latin1', 257, 265), 'ustar\0' + '00');
     assert.ok(h[156] === 48 && !h.subarray(157, 257).some(Boolean) && !h.subarray(345, 500).some(Boolean));
     const octal = (start, end) => {
@@ -48,28 +55,51 @@ function unpack(bytes) {
     assert.equal(octal(148, 156), checksum);
     const size = octal(124, 136);
     offset += 512;
-    files.set(name.slice(8), tar.subarray(offset, offset + size));
+    files.set(path, tar.subarray(offset, offset + size));
     offset += Math.ceil(size / 512) * 512;
   }
   assert.ok(tar.length % 512 === 0 && tar.length >= offset + 1024 && !tar.subarray(offset).some(Boolean));
+  const exported = JSON.parse(files.get('package.json')).exports?.['./controls'];
+  if (files.has(controls) || exported !== undefined) {
+    assert.equal(exported, './' + controls);
+    assert.ok(files.get(controls)?.length, 'Missing optional controls module');
+  }
   return files;
 }
 
-async function release(version) {
+async function metadata(version) {
   assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   const tag = 'v' + version;
-  const name = 'forbish-glasskit-preset-' + version + '.tgz';
-  const url = 'https://github.com/' + repo + '/releases/download/' + tag + '/' + name;
   const data = JSON.parse(await download('https://api.github.com/repositories/1519059948/releases/tags/' + tag, 262144));
   assert.equal(data.url, 'https://api.github.com/repos/' + repo + '/releases/' + data.id);
   assert.equal(data.tag_name, tag);
   assert.ok(data.immutable === true && data.draft === false && data.prerelease === false);
+  return data;
+}
+
+function releaseAsset(data, name) {
+  const url = 'https://github.com/' + repo + '/releases/download/' + data.tag_name + '/' + name;
   const matches = data.assets.filter(asset => asset.name === name);
   assert.equal(matches.length, 1);
   const [asset] = matches;
   assert.equal(asset.browser_download_url, url);
   assert.equal(asset.state, 'uploaded');
-  const bytes = await download(url, 2 * 1024 * 1024);
+  return asset;
+}
+
+const hasStandaloneCSS = version => Number(version.split('.')[0]) >= 2;
+
+function verifyStylesheet(data, css) {
+  const asset = releaseAsset(data, 'glasskit-preset.css');
+  assert.ok(css.length > 0 && css.length === asset.size, 'Stylesheet size mismatch');
+  assert.equal(asset.digest, 'sha256:' + hash(css), 'Stylesheet digest mismatch');
+}
+
+async function release(version) {
+  const data = await metadata(version);
+  const asset = releaseAsset(data, 'forbish-glasskit-preset-' + version + '.tgz');
+  const url = asset.browser_download_url;
+  const bytes = await download(url, 2 * 1024 * 1024, 'follow');
   assert.equal(bytes.length, asset.size);
   const sha256 = hash(bytes);
   assert.equal(asset.digest, 'sha256:' + sha256, 'Archive digest mismatch');
@@ -84,6 +114,7 @@ async function release(version) {
     assert.equal(hash(notice), digest, 'Unreviewed licence change');
     assert.ok(css.includes(notice.toString().trim()), 'Missing embedded licence');
   }
+  if (hasStandaloneCSS(version)) verifyStylesheet(data, css);
   return { css, published: data.published_at, pin: { url, sha256, cssSha256: hash(css) } };
 }
 
@@ -97,22 +128,36 @@ function replace(path, bytes) {
   }
 }
 
+const cdnUrl = version => 'https://cdn.jsdelivr.net/gh/' + repo + '@v' + version + '/' + cssPath;
+
 function link(version, css) {
   return {
-    href: 'https://cdn.jsdelivr.net/gh/' + repo + '@v' + version + '/' + cssPath,
+    href: cdnUrl(version),
     integrity: 'sha384-' + createHash('sha384').update(css).digest('base64'),
   };
 }
 
+async function verifiedArchiveLink(version) {
+  const { css, published } = await release(version);
+  const { href, integrity } = link(version, css);
+  assert.ok((await download(href, 4194304)).equals(css), 'CDN differs from release');
+  return { href, integrity, published };
+}
+
 export async function releaseLink(version) {
-  return link(version, (await release(version)).css);
+  if (!hasStandaloneCSS(version)) {
+    const { href, integrity } = await verifiedArchiveLink(version);
+    return { href, integrity };
+  }
+  const data = await metadata(version);
+  const css = await download(cdnUrl(version), 4194304);
+  verifyStylesheet(data, css);
+  return link(version, css);
 }
 
 export async function cdnRecord(version) {
-  const { css, published } = await release(version);
-  const { href, integrity } = link(version, css);
+  const { integrity, published } = await verifiedArchiveLink(version);
   assert.ok(Number.isFinite(Date.parse(published)), 'Missing publication time');
-  assert.ok((await download(href, 4194304)).equals(css), 'CDN differs from release');
   return { version: 'v' + version, digest: integrity, releaseTimestamp: published };
 }
 

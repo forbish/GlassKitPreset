@@ -19,7 +19,8 @@ if (process.argv.includes('--if-changed') && process.env.GITHUB_EVENT_NAME !== '
   const parents = execFileSync('git', ['rev-list', '--parents', '-1', 'HEAD'], { encoding: 'utf8' });
   const parent = parents.trim().split(' ')[1];
   if (parent && JSON.parse(tracked('package.json', parent)).version === pkg.version &&
-      tracked(cssPath, parent).equals(snapshot)) {
+      tracked(cssPath, parent).equals(snapshot) &&
+      !execFileSync('git', ['diff', '--name-only', parent, 'HEAD', '--', 'showcase/controls.mjs']).length) {
     console.log('Package version and CDN snapshot unchanged');
     process.exit(0);
   }
@@ -31,7 +32,7 @@ assert.deepEqual(JSON.parse(packed('package.json')), JSON.parse(tracked('package
 for (const path of ['glasskit.json', 'dist/GlassKit-LICENSE']) {
   assert.ok(packed(path).equals(readFileSync(path)), 'Archive differs from ' + path);
 }
-for (const path of ['LICENSE', 'preset.json', 'assets/social-preview.jpg']) {
+for (const path of ['LICENSE', 'preset.json', 'showcase/controls.mjs', 'assets/social-preview.jpg']) {
   assert.ok(packed(path).equals(tracked(path)), 'Archive differs from committed ' + path);
 }
 assert.equal(packed('README.md').toString(), readme);

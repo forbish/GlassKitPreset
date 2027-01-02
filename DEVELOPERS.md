@@ -1,13 +1,49 @@
 # Developing GlassKitPreset
 
-The bundled GlassKit fork includes four control fixes:
+The bundled GlassKit fork includes six control changes.
 
 - Visible progress indicators in forced colours
 - Opt-in card overflow for controls that extend outside their card
 - Backdrop filter removal in reduced-transparency mode
 - Select picker indicator and placeholder handling
+- Opt-in single-select popups
+- Pointer events pass through decorative glow highlights
 
 The [dependency pin](glasskit-pin.json) records the exact fork revision. The built package includes the GlassKit MIT licence.
+
+## Optional controls
+
+The stylesheet works alone. Import the controls only where needed. They use the existing preset CSS and native buttons, with no automatic mounting or other dependencies. Serve the module from the same package version as the stylesheet. For static sites, the module file is `showcase/controls.mjs` in the archive. Serve it locally as JavaScript or bundle it with the app.
+
+```html
+<section id="appearance" data-glasskit-preset class="glass-card glass-card--glow">
+  <section id="colours">
+    <button type="button" value="#00618c" id="accent">Choose accent</button>
+  </section>
+  <section id="details" tabindex="0">Choose an accent for this project.</section>
+</section>
+```
+
+```js
+import { mountTabs, mountColourPicker } from '@forbish/glasskit-preset/controls';
+
+const group = document.querySelector('#appearance');
+const { addTab, select } = mountTabs(group, 'Appearance');
+const first = addTab('Colours', group.querySelector('#colours'));
+addTab('Details', group.querySelector('#details'));
+select(first);
+
+const accent = group.querySelector('#accent');
+mountColourPicker(accent, 'Project accent');
+accent.addEventListener('change', () => {
+  group.style.setProperty('--glasskit-preset-tint',
+    'color-mix(in srgb, ' + accent.value + ' 18%, transparent)');
+});
+```
+
+Mount each group once with a unique id. Register the panels and select the initial tab explicitly. Left and Right wrap among visible enabled tabs. Home and End go to the first and last. Give text-only panels a tab stop. Without the module the sections remain readable.
+
+Start the button with a six-digit hex colour including the leading hash. Done updates its value and emits bubbling input and change events. Cancel and Escape discard edits. Browsers without modal dialog support use the native colour chooser. After setting the value programmatically, call `paintColour(button)` to refresh its label and swatch.
 
 ## Compare with stock GlassKit
 
@@ -24,7 +60,9 @@ Use the [comparison page](http://127.0.0.1:4173/compare.html) to verify the same
 
 ## Version bubble
 
-Show the application's own semantic version as `@forbish - vMAJOR.MINOR.PATCH`. Use the version of the interface being served. Never substitute a Git hash, build number, fourth numeric component or library version. For an unversioned app, establish its own version before displaying the bubble.
+Use a `glass-card glass-card--glow glasskit-signature` footer with one direct link containing the decorative inline GitHub SVG and a text span. The [configurator markup](https://github.com/forbish/GlassKitPreset/blob/main/showcase/index.html) shows both the signature and theme switch. The preset supplies the shape, focus ring and motion. The page owns positioning and tint.
+
+Link the bubble to the repository and show the application's own semantic version as `owner/repository - vMAJOR.MINOR.PATCH`. Use the version of the interface being served. Never substitute a Git hash, build number, fourth numeric component or library version. For an unversioned app, establish its own version before displaying the bubble.
 
 The configurator ships with GlassKitPreset. The build renders the footer in `dist/index.html` from the version in `package.json`. The browser check verifies the rendered text.
 
@@ -32,18 +70,33 @@ Keep the bubble centred about 16px above the page bottom, clear of the safe area
 
 ## Visual settings
 
-Set `data-theme="light"` or `data-theme="dark"` on the document. Use `data-density="compact"` for compact controls and card blur. Cards use a readable fallback under reduced transparency, forced colours or unavailable backdrop filtering.
+Set `data-theme="light"` or `data-theme="dark"` on the document. The preset styles the configurator's `glass-pill glasskit-theme-switch` button with inline SVG shapes named `sun` and `moon`. The nearest theme selects a black sun on amber or a white moon on violet. Inside a glass card, the switch follows the preset's nested blur. Applications handle theme selection and persistence.
+
+Keep the toggle's accessible name stable and set `aria-pressed` to match dark mode. Mark decorative SVGs with `aria-hidden="true"`. Both shared controls respect reduced motion.
+
+For a glass dropdown, use `<select class="glass-select glass-select--popup">` inside the preset scope with a native label and options. The browser handles opening, selection and dismissal. The popup uses the nested blur, brightness, saturation, reflection and inherited tint. Solid surfaces and reduced transparency keep an opaque menu. Unsupported browsers keep their native picker. Leave off the modifier for lists with `size` or `multiple`.
+
+Import reads a complete preset locally. Reset shows the project's defaults. Restore brings back the previous settings until you edit, import again or reload. The comparison page also supports import alongside stock GlassKit.
+
+Advanced groups optional GlassKit overrides by appearance, control sizing, typography, spacing, motion and focus. Check a setting to include it in the export. Hiding the panel keeps checked settings active. Uncheck a setting to inherit the component default. Disabled values are starting points and can differ from theme or density defaults. Tab selects the next numeric value directly.
+
+The manifest uses numbers in the displayed units, a six-digit hex focus colour and a named CSS easing. [Field definitions](https://github.com/forbish/GlassKitPreset/blob/main/showcase/fields.mjs) list the accepted keys, ranges and steps. Component motion is separate from the configurator's theme fade.
+
+The selected gradient tab previews its theme. Other tabs return to your saved or system theme. The Focus tab uses a glass colour dialog adapted from the [Dynamic Backgrounds gallery](https://github.com/forbish/dynamic-backgrounds).
+
+Existing presets retain independent compact blur values until you edit Blur. Editing it sets both regular and compact blur. GlassKit controls use Blur at the outer level and Nested blur inside cards. Importing an earlier configurator export with separate light, soft or heavy blur overrides retires those overrides. Export the updated manifest before building. Cards use a solid fallback under reduced transparency, forced colours or unavailable backdrop filtering.
 
 | Setting | Value |
 | --- | --- |
-| Light gradient opacity | 15%, 9%, 4%, 0% |
-| Dark gradient opacity | 18%, 12%, 7%, 3% |
+| Light and dark gradient opacity | 20%, 10%, 5%, 0% |
 | Gradient stop positions | 0%, 25%, 55%, 100% |
-| Blur | 10px desktop, 5px compact or nested desktop, 2.5px nested compact |
-| Brightness and saturation | 1.2 times the surface baseline, 150% saturation |
+| Blur | 10px desktop and compact, 5px nested |
+| Brightness and saturation | 1 times the surface baseline, 125% saturation |
 | Edge light | `inset 0 22px 30px -24px rgb(255 255 255 / 35%)` |
 
-Set `--glasskit-preset-tint` on a glow card to add a consumer-chosen colour under the gradient, for example `--glasskit-preset-tint: rgb(56 138 122 / 14%);`. The tint defaults to transparent and is independent of `preset.json`. The showcase uses the same example tint in both comparison panes. The packaged stylesheet fixes the manifest values and excludes the configurator stylesheet.
+Set `--glasskit-preset-tint` on a glow card to add a consumer-chosen colour under the gradient, for example `--glasskit-preset-tint: rgb(56 138 122 / 14%);`. The tint defaults to transparent and is independent of `preset.json`. The showcase uses the same example tint in both comparison panes.
+
+The build compiles the manifest into CSS. Consumers do not load the manifest or the configurator at runtime. In the packaged stylesheet, preset values take precedence over ordinary custom property assignments, including inline ones. Uncheck an Advanced setting and rebuild to return that setting to GlassKit. Tint remains configurable. The interactive stylesheet stays editable. Direct CSS rules and higher-priority declarations can still change the appearance.
 
 ## Check the build
 
@@ -80,7 +133,7 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 1. Set the release version with `npm version <version> --no-git-tag-version`. For a fork, set the GitHub repository URL in `package.json`.
 2. Run `npm run prepare:release` to rebuild the stylesheet and update the README's jsDelivr URL and SHA-384 integrity value. Pass `-- <path>` for a different GlassKit checkout. Running the command again with unchanged inputs leaves the files unchanged.
 3. Review and commit the version files, `dist/glasskit-preset.css` and `README.md` together. Both MIT notices are embedded. Keep dependency updates in separate pin-only PRs.
-4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. Verify the jsDelivr response against the archive after publication.
+4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. From 2.0.0, attach both the tested archive and its exact standalone dist/glasskit-preset.css as glasskit-preset.css to the draft release. Verify the uploaded digests and both embedded licences before publication.
 5. After publishing an immutable release, run `node scripts/record-cdn.mjs <version>` with the plain version number. Submit the resulting `cdn.json` change through review. The command checks the release and CDN bytes before adding a version and refuses to change an existing entry.
 
 Both wallpaper scripts include a local `wallpaper:pause` handler for the showcase. Preserve it when refreshing those assets.
@@ -89,7 +142,7 @@ Both wallpaper scripts include a local `wallpaper:pause` handler for the showcas
 
 Renovate can discover published versions and SRI digests from [cdn.json](https://raw.githubusercontent.com/forbish/GlassKitPreset/main/cdn.json). Verify the proposed link independently before merging.
 
-Run `node scripts/update-subscriber.mjs release 1.0.1` with Node 24.2+ from a separately pinned, trusted checkout. The command verifies the immutable GitHub asset digest, package identity and both embedded licences. It prints the expected jsDelivr `href` and SHA-384 `integrity` as JSON without writing files. Compare both fields to the proposed HTML and verify the CDN response against that integrity value.
+Run `node scripts/update-subscriber.mjs release 1.0.1` with Node 24.2+ from a separately pinned, trusted checkout. For releases from 2.0.0, the command checks the CDN stylesheet against the immutable CSS asset size and SHA-256 in GitHub metadata. It rejects redirects and never fetches the archive. Earlier releases have only an archive and retain the original verification. The publisher checks the archive, embedded licences and exact CDN bytes before updating the feed. It prints the expected jsDelivr `href` and SHA-384 `integrity` as JSON without writing files. Compare both fields to the proposed HTML and verify the CDN response against that integrity value.
 
 ## Verify a self-hosted subscriber
 

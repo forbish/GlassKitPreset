@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { fields } from '../showcase/fields.mjs';
+import { advanced, fields, groups, overrideCSS } from '../showcase/fields.mjs';
+import { compilePreset } from './preset.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
@@ -23,9 +24,9 @@ const brightness = async (surface, mode) => {
   assert.ok(Math.abs(value - defaults.brightness * factor) < 1e-5);
 };
 async function checkFields(page) {
-  const names = await page.locator('#tuning input[type=range]').evaluateAll(inputs =>
+  const names = await page.locator('#tuning input[type=range]:not(#advanced-groups *)').evaluateAll(inputs =>
     inputs.flatMap(input => input.hasAttribute('data-stop') ? ['light-' + input.id, 'dark-' + input.id] : [input.id]));
-  assert.deepEqual(names.sort(), Object.keys(fields).sort());
+  assert.deepEqual(names.sort(), Object.keys(fields).filter(name => name !== 'compact-blur').sort());
 }
 
 async function checkParity(browser, html) {
@@ -34,6 +35,7 @@ async function checkParity(browser, html) {
     const fixture = await browser.newPage({ reducedMotion: 'reduce' });
     await fixture.setContent('<main data-glasskit-preset>' + html + '</main>');
     await fixture.addStyleTag({ path });
+    if (path === 'dist/configurator.css') await fixture.addStyleTag({ content: overrideCSS(defaults) });
     const snapshots = [];
     for (const width of [1200, 390]) {
       await fixture.setViewportSize({ width, height: 800 });
@@ -55,10 +57,187 @@ async function checkParity(browser, html) {
   assert.deepEqual(results[0], results[1], 'Packaged and interactive defaults differ');
 }
 
+async function checkFallbacks(browser) {
+  const page = await browser.newPage();
+  const bundle = await readFile(css || 'dist/glasskit-preset.css', 'utf8');
+  for (const mode of ['no-mix', 'no-filter', 'no-mix-no-filter', 'reduced']) {
+    // Simulate unsupported CSS in both feature queries and declarations.
+    let content = bundle.replaceAll('(prefers-reduced-transparency: reduce)',
+      mode === 'reduced' ? '(min-width: 0px)' : '(min-width: 100000px)');
+    if (mode.includes('no-mix')) content = content.replaceAll('color-mix(', 'unsupported-mix(');
+    if (mode.includes('no-filter')) content = content.replaceAll('backdrop-filter:', 'unsupported-filter:');
+    await page.setContent('<main tabindex="-1" data-glasskit-preset><div class="glass-card glass-card--glow"><button class="glass-pill glasskit-theme-switch">Theme</button></div></main>');
+    await page.addStyleTag({ content: content + '\n* { transition: none !important }' });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      await page.locator('main').focus();
+      await page.keyboard.press('Tab');
+      const card = page.locator('.glass-card');
+      assert.equal(await filter(card), 'none');
+      assert.ok(await card.evaluate(el => {
+        const style = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.fillStyle = style.backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return style.backgroundImage === 'none' && ctx.getImageData(0, 0, 1, 1).data[3] === 255;
+      }), mode);
+      if (mode === 'reduced') assert.equal(await card.evaluate(el => getComputedStyle(el).boxShadow), 'none');
+      const button = page.locator('button');
+      await button.hover();
+      await page.keyboard.down('Space');
+      assert.ok(await button.evaluate(el => {
+        const s = getComputedStyle(el);
+        return el.matches(':focus-visible') && parseFloat(s.outlineWidth) >= 2 &&
+          parseFloat(s.outlineOffset) === -parseFloat(s.outlineWidth) && s.boxShadow.includes('inset');
+      }), mode);
+      await page.keyboard.up('Space');
+    }
+  }
+  await page.close();
+}
+
+async function checkPopup(browser) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const content = await readFile(css || 'dist/glasskit-preset.css', 'utf8');
+  for (const mode of ['glass', 'solid', 'reduced']) {
+    await page.setContent(`<main data-glasskit-preset data-surface="${mode}">
+      <select class="glass-select glass-select--popup" aria-label="City"><option>Bath</option><option>Perth</option></select>
+    </main>`);
+    await page.addStyleTag({ content: content.replaceAll('(prefers-reduced-transparency: reduce)',
+      mode === 'reduced' ? '(min-width: 0px)' : '(min-width: 100000px)') });
+    const select = page.locator('select');
+    if (await select.evaluate(el => getComputedStyle(el).appearance !== 'base-select')) {
+      await select.selectOption('Perth');
+      assert.equal(await select.inputValue(), 'Perth');
+      continue;
+    }
+    await select.press('Space');
+    await page.locator('select:open').waitFor();
+    const [blur, reflection, shadow] = await select.evaluate(el => {
+      const s = getComputedStyle(el, '::picker(select)');
+      return [s.backdropFilter || s.webkitBackdropFilter, s.backgroundImage, s.boxShadow];
+    });
+    if (mode === 'glass') {
+      assert.ok(blur.startsWith(`blur(${defaults['nested-blur']}px)`), blur);
+      assert.match(reflection, /linear-gradient/);
+      assert.match(shadow, /inset/);
+    } else {
+      assert.equal(blur, 'none');
+      assert.equal(reflection, 'none');
+      if (mode === 'reduced') assert.equal(shadow, 'none');
+    }
+    await page.keyboard.press('Escape');
+    await page.locator('select:open').waitFor({ state: 'hidden' });
+    assert.ok(await select.evaluate(el => el === document.activeElement));
+  }
+  await page.close();
+}
+
+async function checkLocks(browser) {
+  const source = await readFile(new URL('../glasskit-preset.css', import.meta.url), 'utf8');
+  const basic = Object.fromEntries(Object.keys(fields).map(key => [key, defaults[key]]));
+  for (const checked of [false, true]) {
+    const fixture = await browser.newPage({ reducedMotion: 'reduce' });
+    const manifest = checked ? { ...basic, 'radius-card': 20, 'btn-height-sm': 36, 'shadow-focus': 5 } : basic;
+    await fixture.addStyleTag({ path: 'dist/stock.css' });
+    await fixture.addStyleTag({ content: compilePreset(source, manifest).locked });
+    const results = await fixture.evaluate(() => {
+      const controls = '<article class="glass-card glass-card--glow" style="--gl-radius-card:7px;--glasskit-preset-tint:red"><button class="glass-btn glass-btn--sm" style="--gl-btn-height-sm:51px">Test</button></article>';
+      document.body.innerHTML = '<main data-glasskit-preset>' + controls + '</main>' + controls;
+      return [...document.querySelectorAll('article')].map(card => [
+        getComputedStyle(card).borderRadius, card.firstElementChild.offsetHeight, getComputedStyle(card).backgroundColor,
+      ]);
+    });
+    assert.deepEqual(results[0].slice(0, 2), checked ? ['20px', 36] : ['7px', 51]);
+    assert.deepEqual(results[1].slice(0, 2), ['7px', 51]);
+    // The inset ring must work on stock GlassKit without a fork-specific focus rule.
+    await fixture.locator('main').evaluate(el => { el.innerHTML = '<input class="glass-input" aria-label="Name">'; });
+    const field = fixture.locator('input');
+    await field.focus();
+    assert.equal(await field.evaluate(el => getComputedStyle(el).outlineOffset), checked ? '-5px' : '-2px');
+    if (!await fixture.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)) {
+      assert.equal(results[0][2], 'rgb(255, 0, 0)');
+    }
+    await fixture.close();
+  }
+}
+
+async function checkOptionalControls(browser) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 620 } });
+  const module = await readFile(process.argv[3] ?? 'showcase/controls.mjs');
+  await page.route('https://fixture.invalid/**', route =>
+    route.request().url().endsWith('/controls.mjs')
+      ? route.fulfill({ body: module, contentType: 'text/javascript' })
+      : route.fulfill({ body: '<!doctype html><html data-glasskit-preset><body></body></html>', contentType: 'text/html' }));
+  await page.goto('https://fixture.invalid/');
+  await page.addStyleTag({ path: css ?? 'dist/glasskit-preset.css' });
+  await page.evaluate(async () => {
+    const { mountTabs, mountColourPicker } = await import('/controls.mjs');
+    for (const id of ['first', 'second']) {
+      const group = document.createElement('section');
+      group.id = id;
+      group.className = 'glass-card glass-card--glow';
+      group.innerHTML = '<section>Details</section><section><button value="#123abc"></button></section>';
+      document.body.append(group);
+      const [details, accent] = group.children;
+      const { addTab, select } = mountTabs(group, id);
+      const start = addTab('Details', details);
+      addTab('Colour', accent);
+      select(start);
+      mountColourPicker(accent.firstElementChild, 'Accent');
+    }
+  });
+  const second = page.locator('#second');
+  await second.getByRole('tab', { name: 'Details' }).press('ArrowRight');
+  assert.equal(await page.locator('#first').getByRole('tabpanel').innerText(), 'Details');
+  const trigger = second.getByRole('button', { name: 'Accent' });
+  await second.evaluate(group => {
+    const form = document.createElement('form');
+    form.dataset.theme = 'dark';
+    form.dataset.glasskitPreset = '';
+    form.style.setProperty('--glasskit-preset-tint', 'teal');
+    group.before(form);
+    form.append(group);
+  });
+  await trigger.click();
+  const dialog = page.getByRole('dialog');
+  assert.deepEqual(await dialog.evaluate(el => [
+    el.closest('form') === null, el.closest('[data-theme]')?.dataset.theme,
+    el.parentElement.hasAttribute('data-glasskit-preset'),
+    getComputedStyle(el).getPropertyValue('--glasskit-preset-tint').trim(),
+  ]), [true, 'dark', true, 'teal']);
+  const field = dialog.getByRole('textbox');
+  await field.focus();
+  assert.ok(await field.evaluate(el => {
+    el.classList.add('glass-input--error');
+    const ring = getComputedStyle(el).getPropertyValue('--gl-focus-ring');
+    el.classList.remove('glass-input--error');
+    return ring.includes('color-mix') && ring !== getComputedStyle(el).getPropertyValue('--gl-focus-ring');
+  }));
+  await field.fill('#27ac81');
+  await page.getByRole('button', { name: 'Done' }).click();
+  assert.equal(await trigger.textContent(), '#27ac81');
+  assert.equal(await page.locator('#first .glasskit-colour').textContent(), '#123abc');
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  await page.close();
+}
+
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
+    await checkFallbacks(browser);
+    await checkPopup(browser);
+    await checkLocks(browser);
+    await checkOptionalControls(browser);
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, reducedMotion: 'no-preference' });
+    const { locked } = compilePreset('', { ...defaults, 'focus-ring': '#112233', 'shadow-depth': 2 });
+    for (const reduced of [false, true]) {
+      await page.setContent('<main data-glasskit-preset></main>');
+      await page.addStyleTag({ content: ':root { --gl-focus-ring: #ffffff; }' +
+        locked.replaceAll('(prefers-reduced-transparency: reduce)', reduced ? '(min-width: 0px)' : '(min-width: 100000px)') });
+      const ring = await page.locator('main').evaluate(n => getComputedStyle(n).getPropertyValue('--gl-focus-ring').trim());
+      assert.equal(ring, reduced ? '#ffffff' : '#112233');
+    }
     if (css) {
       await page.route('**/dist/glasskit-preset.css', async (route) => {
         await route.fulfill({ body: await readFile(css), contentType: 'text/css' });
@@ -174,7 +353,7 @@ for (const engine of [chromium, webkit]) {
     const exported = await download;
     assert.equal(exported.suggestedFilename(), 'preset.json');
     assert.deepEqual(JSON.parse(await readFile(await exported.path(), 'utf8')),
-      { ...defaults, 'dark-top': 32, saturation: 175 });
+      { ...defaults, 'compact-blur': defaults.blur, 'dark-top': 32, saturation: 175 });
     await page.getByRole('button', { name: 'Reset tuning' }).click();
     assert.equal(await page.locator('#top').inputValue(), String(defaults['dark-top']));
     assert.ok((await filter(card)).includes(`saturate(${defaults.saturation / 100})`));
@@ -237,7 +416,19 @@ for (const engine of [chromium, webkit]) {
     const exportButton = editor.getByRole('button', { name: 'Export preset.json' });
     await exportButton.waitFor();
     await checkFields(editor);
-    assert.equal(await editor.locator('#motion').isVisible(), false);
+    assert.equal(await editor.locator('#motion').count(), 0);
+    const sizes = await editor.locator('.tuning-control:visible').evaluateAll(controls => controls.map(control => {
+      const field = control.querySelector('input[type=number]');
+      const suffix = control.querySelector('.glass-input-wrap__suffix');
+      const box = field.getBoundingClientRect();
+      const unit = suffix.getBoundingClientRect();
+      return [box.width, box.height, unit.width > 0 && unit.left > box.left && unit.right < box.right &&
+        unit.top > box.top && unit.bottom < box.bottom, suffix.textContent];
+    }));
+    for (const [width, height, inside] of sizes) {
+      assert.deepEqual([width, height, inside], [76, 36, true]);
+    }
+    assert.deepEqual(sizes.map(row => row[3]), ['px', 'px', '×', ...Array(6).fill('%')]);
     assert.equal(await editor.locator('iframe').count(), 0);
     assert.equal(await editor.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.equal(await editor.getByRole('heading', { level: 1 }).innerText(), 'GlassKit Preset Configurator');
@@ -245,12 +436,36 @@ for (const engine of [chromium, webkit]) {
     assert.notEqual(await editor.locator('.gradient-ribbons').evaluate(node => getComputedStyle(node).backgroundImage), 'none');
     const version = require('../package.json').version;
     assert.match(version, /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/);
-    assert.equal((await editor.locator('.signature').textContent()).trim().replace(/\s+/g, ' '), '@forbish - v' + version);
-    assert.equal(await editor.locator('header .github').getAttribute('href'), 'https://github.com/forbish/GlassKitPreset');
-    assert.equal(await editor.locator('.signature a').getAttribute('href'), 'https://github.com/forbish');
+    const repo = editor.locator('.glasskit-signature a');
+    assert.ok(await repo.evaluate(link => link.offsetWidth === link.parentElement.clientWidth));
+    assert.equal(await repo.innerText(), 'forbish/GlassKitPreset - v' + version);
+    assert.equal(await editor.locator('header a').count(), 0);
+    assert.equal(await repo.getAttribute('href'), 'https://github.com/forbish/GlassKitPreset');
+    assert.ok(await repo.locator('svg').isVisible());
+    await exportButton.focus();
+    await editor.keyboard.press('Tab');
+    assert.ok(await repo.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid'));
+    await repo.hover();
+    const logoAnimation = () => repo.locator('svg').evaluate(el => getComputedStyle(el).animationName);
+    assert.equal(await logoAnimation(), 'none');
+    async function checkActions(radius) {
+      for (const button of [editor.locator('#theme'), editor.locator('#reset'), editor.locator('#import'), exportButton]) {
+        await button.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
+        await sameBlur(button, radius);
+        const tint = await button.evaluate(node => {
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.fillStyle = getComputedStyle(node).backgroundColor;
+          ctx.fillRect(0, 0, 1, 1);
+          return ctx.getImageData(0, 0, 1, 1).data[3];
+        });
+        assert.ok(tint > 0 && tint < 255);
+        if (['theme', 'reset', 'export'].includes(await button.getAttribute('id'))) assert.ok(tint < 102);
+      }
+    }
+    await checkActions(defaults['nested-blur']);
     const panel = editor.locator('#tuning');
     await editor.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    const mobileFooter = await editor.locator('.signature').boundingBox();
+    const mobileFooter = await editor.locator('.glasskit-signature').boundingBox();
     const controls = await panel.boundingBox();
     assert.ok(mobileFooter.y > controls.y + controls.height);
     assert.ok(Math.abs(850 - mobileFooter.y - mobileFooter.height - 16) < 1);
@@ -259,10 +474,24 @@ for (const engine of [chromium, webkit]) {
     await sameBlur(panel, defaults['compact-blur']);
     await editor.setViewportSize({ width: 1200, height: 780 });
     const slider = editor.locator('#blur');
-    const number = editor.getByRole('spinbutton', { name: 'Desktop blur px' });
-    assert.equal(await editor.getByRole('spinbutton').count(), 10);
+    const number = editor.getByRole('spinbutton', { name: 'Blur px', exact: true });
+    assert.equal(await editor.getByRole('spinbutton').count(), 9);
     assert.equal(await slider.inputValue(), String(defaults.blur));
+    assert.ok(await editor.locator('#tuning input[type=range]').evaluateAll(nodes => nodes.every(n => n.tabIndex === -1)));
+    await editor.locator('#theme').focus();
+    await editor.keyboard.press('Tab');
+    assert.ok(await number.evaluate(n => n === document.activeElement));
+    await editor.keyboard.type('12');
+    assert.equal(await number.inputValue(), '12');
+    await editor.keyboard.press('Tab');
+    assert.ok(await editor.getByRole('spinbutton', { name: 'Nested blur px' }).evaluate(n => n === document.activeElement));
+    await editor.keyboard.press('Shift+Tab');
+    assert.ok(await number.evaluate(n => n === document.activeElement));
     await number.fill('14');
+    await number.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+    assert.equal(await number.evaluate(node => getComputedStyle(node).outlineWidth), '2px');
+    assert.ok(await number.evaluate(node => document.activeElement === node && getComputedStyle(node).outlineOffset === '-2px'));
+    assert.equal(await number.evaluate(field => field.nextElementSibling.innerText), 'px');
     assert.equal(await slider.inputValue(), '14');
     await sameBlur(header, 14);
     await sameBlur(panel, 14);
@@ -276,37 +505,202 @@ for (const engine of [chromium, webkit]) {
     const switcher = editor.getByRole('button', { name: 'Dark mode' });
     assert.equal((await switcher.textContent()).trim(), '');
     assert.ok(await switcher.locator('.sun').isVisible());
+    assert.equal(await switcher.locator('.sun path').evaluate(node => getComputedStyle(node).stroke), 'rgb(0, 0, 0)');
     assert.ok(await switcher.locator('.moon').isHidden());
+    assert.equal(await editor.getByRole('tab', { selected: true }).innerText(), 'Light Gradient');
     await switcher.click();
     assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
     assert.equal(await editor.locator('.gradient-ribbons').getAttribute('data-theme'), 'dark');
     assert.ok(await switcher.locator('.moon').isVisible());
+    assert.equal(await switcher.locator('.moon').evaluate(node => getComputedStyle(node).stroke), 'rgb(255, 255, 255)');
     assert.ok(await switcher.locator('.sun').isHidden());
-    assert.equal(await editor.getByRole('heading', { name: 'Dark gradient' }).count(), 1);
-    assert.equal(await editor.locator('#top').inputValue(), String(defaults['dark-top']));
+    assert.equal(await editor.getByRole('heading', { level: 2, name: 'Settings' }).count(), 1);
+    const tabs = editor.getByRole('tab');
+    assert.equal(await tabs.count(), 2);
+    const lightGroup = editor.getByRole('tabpanel', { name: 'Light Gradient' });
+    const darkGroup = editor.getByRole('tabpanel', { name: 'Dark Gradient' });
+    assert.ok(await darkGroup.isVisible());
+    await editor.getByRole('tab', { name: 'Light Gradient' }).click();
+    await editor.locator('#light-top').focus();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'light');
+    await editor.locator('#blur').focus();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'light');
+    await lightGroup.hover();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'light');
+    await lightGroup.getByRole('spinbutton').first().fill('23');
+    assert.equal(await editor.locator('#light-top').inputValue(), '23');
+    assert.equal(await editor.locator('#dark-top').inputValue(), String(defaults['dark-top']));
+    await exportButton.hover();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'light');
+    assert.equal(await editor.evaluate(() => localStorage.getItem('glasskit-preset-theme')), 'dark');
+    await editor.getByRole('tab', { name: 'Dark Gradient' }).click();
+    await darkGroup.getByRole('spinbutton').first().fill('31');
     const exportEvent = editor.waitForEvent('download');
     await exportButton.click();
     const editorDownload = await exportEvent;
     assert.equal(editorDownload.suggestedFilename(), 'preset.json');
-    assert.deepEqual(JSON.parse(await readFile(await editorDownload.path(), 'utf8')), { ...defaults, blur: 15 });
+    assert.deepEqual(JSON.parse(await readFile(await editorDownload.path(), 'utf8')),
+      { ...defaults, blur: 15, 'compact-blur': 15, 'light-top': 23, 'dark-top': 31 });
+    const resetWidth = () => editor.locator('#reset').evaluate(el => el.offsetWidth);
+    const resetSize = await resetWidth();
     await editor.getByRole('button', { name: 'Reset tuning' }).click();
+    assert.equal(await resetWidth(), resetSize);
     assert.equal(await slider.inputValue(), String(defaults.blur));
     assert.equal(await number.inputValue(), String(defaults.blur));
+    assert.equal(await editor.locator('#import-status').textContent(), '');
+    await editor.getByRole('button', { name: 'Restore tuning' }).click();
+    assert.equal(await number.inputValue(), '15');
+    const picker = editor.locator('#preset-file');
+    const load = values => picker.setInputFiles({
+      name: 'preset.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(values)),
+    });
+    const basic = Object.fromEntries(Object.keys(fields).map(key => [key, defaults[key]]));
+    const imported = { ...basic, blur: 6, 'compact-blur': 6, 'nested-blur': 3, 'dark-top': 0 };
+    await load({ ...imported, 'blur-light': 16, 'blur-soft': 12, 'blur-heavy': 40 });
+    await editor.getByText(/replace the separate control blurs/).waitFor();
+    await sameBlur(panel, 6);
+    await checkActions(3);
+    await load({ ...imported, blur: 4, edge: 101 });
+    await editor.getByText(/Import failed/).waitFor();
+    assert.equal(await slider.inputValue(), '6');
+    await editor.locator('#reset').click();
+    await editor.locator('#reset').click();
+    const roundTrip = editor.waitForEvent('download');
+    await exportButton.click();
+    assert.deepEqual(JSON.parse(await readFile(await (await roundTrip).path(), 'utf8')), imported);
+    if (!await editor.locator('#advanced').isChecked()) await editor.locator('.tuning-actions .glass-toggle').click();
+    const corners = editor.getByRole('tab', { name: 'Borders & corners' });
+    await corners.click();
+    const radius = editor.locator('#radius-card');
+    assert.ok(await radius.isDisabled());
+    await editor.getByRole('checkbox', { name: 'Override Card radius' }).check();
+    await editor.getByRole('spinbutton', { name: 'Card radius px' }).fill('8');
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).borderRadius), '8px');
+    assert.equal(await editor.locator('.sample').evaluate(node => getComputedStyle(node).borderRadius), '8px');
+    await editor.locator('.tuning-actions .glass-toggle').click();
+    const custom = editor.waitForEvent('download');
+    await exportButton.click();
+    const values = JSON.parse(await readFile(await (await custom).path(), 'utf8'));
+    assert.deepEqual(values, { ...imported, 'radius-card': 8 });
+    await editor.locator('#reset').click();
+    assert.equal(await radius.isDisabled(), !Object.hasOwn(defaults, 'radius-card'));
+    assert.equal(await radius.inputValue(), String(defaults['radius-card'] ?? 24));
+    await load(values);
+    await editor.getByText(/Preset imported/).waitFor();
+    assert.equal(await radius.inputValue(), '8');
+    await corners.click();
+    await editor.getByRole('checkbox', { name: 'Override Card radius' }).uncheck();
+    assert.ok(await radius.isDisabled());
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).borderRadius), '24px');
+    assert.equal(await tabs.count(), 2 + Object.keys(groups).length);
+    await editor.setViewportSize({ width: 390, height: 844 });
+    const bar = editor.locator('#overrides .glass-tab-bar');
+    const scrollTheme = () => bar.evaluate(n => getComputedStyle(n).scrollbarColor);
+    assert.ok(await bar.evaluate(n => n.scrollWidth > n.clientWidth));
+    const darkScrollbar = await scrollTheme();
+    await tabs.first().press('ArrowLeft');
+    assert.equal(await tabs.last().getAttribute('aria-selected'), 'true');
+    assert.equal(await editor.getByRole('tabpanel').count(), 1);
+    await tabs.last().press('Home');
+    assert.ok(await lightGroup.isVisible());
+    if (darkScrollbar) {
+      await editor.waitForFunction(color => getComputedStyle(document.querySelector('#overrides .glass-tab-bar')).scrollbarColor !== color, darkScrollbar, { timeout: 2000 });
+    }
+    assert.ok(await radius.isHidden());
+    await editor.getByRole('tab', { name: 'Reflections' }).click();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'dark');
+    await editor.getByRole('checkbox', { name: 'Override Thumb highlight' }).check();
+    const thumb = editor.locator('.sample .glass-toggle__thumb');
+    const shine = editor.getByRole('spinbutton', { name: 'Thumb highlight %' });
+    await shine.fill('0');
+    const thumbShadow = () => thumb.evaluate(async n => {
+      await Promise.allSettled(n.getAnimations().map(animation => animation.finished));
+      return getComputedStyle(n).boxShadow;
+    });
+    const dim = await thumbShadow();
+    await shine.fill('100');
+    assert.notEqual(await thumbShadow(), dim);
+    await editor.setViewportSize({ width: 1366, height: 768 });
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      assert.equal(await editor.getByRole('tabpanel').count(), 1);
+      assert.ok(await editor.locator('.sample [data-for]:visible').count() > 0);
+      assert.equal(await editor.locator('.sample .glass-label').evaluate(n => getComputedStyle(n).color),
+        await panel.evaluate(n => getComputedStyle(n).color));
+      assert.ok((await panel.boundingBox()).height <= 768);
+    }
+    const sampleButton = editor.locator('#sample-button');
+    const solid = await editor.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)').matches);
+    assert.equal(await sampleButton.evaluate(button => getComputedStyle(button).backgroundImage.includes('radial-gradient')), !solid);
+    await sampleButton.click();
+    assert.ok(await editor.locator('#sample-field').evaluate(n => n === document.activeElement));
+    assert.ok(await editor.locator('#sample-field').evaluate(n => {
+      const style = getComputedStyle(n);
+      return parseFloat(style.outlineOffset) === -parseFloat(style.outlineWidth) && style.boxShadow.includes('inset');
+    }));
+    await editor.getByRole('checkbox', { name: 'Override Ring colour' }).check();
+    const colour = editor.locator('#focus-ring');
+    await colour.click();
+    assert.ok(await editor.locator('.glasskit-colour-dialog').evaluate(dialog =>
+      getComputedStyle(dialog).backgroundColor === getComputedStyle(document.querySelector('#tuning')).backgroundColor));
+    await editor.locator('.glasskit-colour-code input').fill('invalid');
+    await editor.locator('.glasskit-colour-code input').press('Enter');
+    assert.ok(await editor.locator('.glasskit-colour-dialog').isVisible());
+    await editor.locator('.glasskit-colour-dialog input[type=range]').first().fill('120');
+    assert.match(await editor.locator('.glasskit-colour-code input').inputValue(), /^#00[0-9a-f]{2}00$/);
+    await editor.locator('.glasskit-colour-code input').fill('#aa2266');
+    await editor.keyboard.press('Escape');
+    assert.equal(await colour.textContent(), '#00618c');
+    assert.ok(await colour.evaluate(button => document.activeElement === button));
+    await colour.click();
+    await editor.locator('.glasskit-colour-code input').fill('112233');
+    await editor.getByRole('button', { name: 'Done' }).click();
+    assert.equal(await colour.textContent(), '#112233');
+    const all = { ...imported, ...Object.fromEntries(Object.entries(advanced).map(([key, spec]) => [key, spec[5]])),
+      'radius-input': 9, 'btn-height-sm': 48, 'focus-ring': '#aa2266', easing: 'linear', transition: 310 };
+    await load(all);
+    await editor.getByText(/Preset imported/).waitFor();
+    assert.equal(await editor.locator('#overrides input:checked').count(), Object.keys(advanced).length);
+    await editor.waitForFunction(() => getComputedStyle(document.querySelector('#sample-field')).borderRadius === '9px');
+    assert.equal(await editor.locator('#sample-field').evaluate(n => getComputedStyle(n).borderRadius), '9px');
+    assert.equal(await editor.locator('#reset').evaluate(n => n.offsetHeight), 48);
+    if (!await editor.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)) {
+      assert.equal(await editor.locator('main').evaluate(n => getComputedStyle(n).getPropertyValue('--gl-focus-ring').trim()), '#aa2266');
+    }
+    const complete = editor.waitForEvent('download');
+    await exportButton.click();
+    assert.deepEqual(JSON.parse(await readFile(await (await complete).path(), 'utf8')), all);
+    await load(imported);
+    await editor.locator('#overrides input:checked').first().waitFor({ state: 'detached' });
     await editor.reload();
     assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
+    assert.ok(await darkGroup.isVisible());
     await switcher.click();
     await editor.emulateMedia({ colorScheme: 'dark' });
     await editor.locator('html[data-theme="dark"]').waitFor();
     await editor.setViewportSize({ width: 1200, height: 1100 });
-    // Compare layout heights independently of the theme button's hover transform.
+    // The theme pill stays round independently of the configured small buttons.
     const height = locator => locator.evaluate(node => node.offsetHeight);
-    assert.equal(await height(editor.locator('header .github')), await height(switcher));
-    assert.equal(await height(exportButton), await height(switcher));
-    const bubble = await editor.locator('.signature').boundingBox();
+    await checkActions(defaults['nested-blur']);
+    assert.equal(await height(switcher), 44);
+    assert.equal(await height(editor.locator('#reset')), defaults['btn-height-sm'] ?? 44);
+    assert.equal(await height(exportButton), defaults['btn-height-sm'] ?? 44);
+    const bubble = await editor.locator('.glasskit-signature').boundingBox();
     assert.ok(Math.abs(1100 - bubble.y - bubble.height - 16) < 1);
     await editor.emulateMedia({ reducedMotion: 'no-preference' });
-    await editor.getByRole('button', { name: 'Pause background' }).click();
-    await editor.getByRole('button', { name: 'Resume background' }).click();
+    await repo.hover();
+    assert.equal(await logoAnimation(), 'glasskit-nod');
+    assert.equal(await editor.locator('#motion').count(), 0);
+    await editor.getByRole('tab', { name: 'Light Gradient' }).click();
+    await lightGroup.hover();
+    await editor.locator('html[data-theme="light"]').waitFor();
+    await exportButton.hover();
+    assert.equal(await editor.locator('html').getAttribute('data-theme'), 'light');
+    await editor.locator('.tuning-actions .glass-toggle').click();
+    await editor.getByRole('tab', { name: 'Motion', exact: true }).click();
+    assert.ok(await editor.locator('#easing').evaluate(el => el.classList.contains('glass-select--popup')));
+    await editor.getByRole('tab', { name: 'Focus', exact: true }).click();
+    await editor.locator('html[data-theme="dark"]').waitFor();
 
     await editor.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
@@ -314,6 +708,7 @@ for (const engine of [chromium, webkit]) {
     await editor.reload();
     assert.equal(await switcher.getAttribute('aria-pressed'), 'true');
     await switcher.click();
+    await editor.locator('html[data-theme="light"]').waitFor();
     assert.equal(await switcher.getAttribute('aria-pressed'), 'false');
     // A missing setting in the inactive theme must also block export.
     await editor.locator('main').evaluate(node => node.style.setProperty('--glasskit-preset-dark-top', '101%'));
