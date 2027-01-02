@@ -347,6 +347,24 @@ for (const engine of [chromium, webkit]) {
             wall.top < 0 && wall.bottom > innerHeight;
         }, [width, height, focused], { timeout: 5000 });
       }
+      // Simulate a software keyboard that leaves the layout viewport unchanged.
+      const offset = await phone.evaluate(() => {
+        const pane = document.querySelector('.foreground');
+        pane.scrollTop = pane.scrollHeight;
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 500 });
+        visualViewport.dispatchEvent(new Event('resize'));
+        return scrollY;
+      });
+      await phone.waitForFunction(([focused, offset]) => {
+        const box = focused.getBoundingClientRect();
+        return innerHeight === 844 && scrollY === offset && document.activeElement === focused &&
+          box.top >= 5 && box.bottom <= 495;
+      }, [focused, offset], { timeout: 5000 });
+      await phone.evaluate(() => {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await phone.waitForFunction(() => document.querySelector('.foreground').clientHeight === 844);
       await phone.close();
     }
     console.log(`${engine.name()} passed`);

@@ -36,6 +36,9 @@ if (self === top && pane && document.querySelector('.gradient-ribbons') &&
   function align(field) {
     if ((viewport && viewport.scale !== 1) || location.hash || document.visibilityState === 'hidden') return;
     root.classList.toggle('reserve', phone.matches);
+    // A software keyboard can shrink only the visual viewport, leaving no scroll room at the end.
+    const bottomEdge = viewport ? viewport.offsetTop + viewport.height : innerHeight;
+    pane.style.maxHeight = phone.matches && bottomEdge < innerHeight ? bottomEdge + 'px' : '';
     if (!phone.matches) return;
     const style = getComputedStyle(pane);
     if (!pane.clientHeight || style.position !== 'fixed' || style.overflowY !== 'auto') {
