@@ -148,18 +148,8 @@
     --gl-in-glass-white: 50%;
   }
 
-  :where([data-glasskit-preset]) .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
-    --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
-  }
-
   :where([data-glasskit-preset]) .glass-card .glass-card--glow {
     --glasskit-preset-surface-blur: var(--glasskit-preset-nested-blur);
-  }
-
-  @media (max-width: 640px) {
-    :where([data-glasskit-preset]) .glass-card--glow {
-      --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
-    }
   }
 }
 

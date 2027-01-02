@@ -9344,18 +9344,8 @@ SOFTWARE.
     --gl-in-glass-white: 50% !important;
   }
 
-  :where([data-glasskit-preset]) .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
-    --glasskit-preset-surface-blur: 10px !important;
-  }
-
   :where([data-glasskit-preset]) .glass-card .glass-card--glow {
     --glasskit-preset-surface-blur: 2.5px !important;
-  }
-
-  @media (max-width: 640px) {
-    :where([data-glasskit-preset]) .glass-card--glow {
-      --glasskit-preset-surface-blur: 10px !important;
-    }
   }
 }
 

@@ -1,6 +1,5 @@
 export const fields = {
   blur: [0, 40, 'px'],
-  'compact-blur': [0, 40, 'px', 0.5],
   'nested-blur': [0, 16, 'px', 0.5],
   brightness: [0.5, 2, '', 0.01],
   saturation: [0, 300, '%'],

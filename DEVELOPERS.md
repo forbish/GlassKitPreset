@@ -112,15 +112,9 @@ The manifest uses numbers in the displayed units, a six-digit hex focus colour a
 
 The selected gradient tab previews its theme. Other tabs return to your saved or system theme. The Focus tab uses a glass colour dialog adapted from the [Dynamic Backgrounds gallery](https://github.com/forbish/dynamic-backgrounds).
 
-Existing presets retain independent compact blur values until you edit Blur. Editing it sets both regular and compact blur. GlassKit controls use Blur at the outer level and Nested blur inside cards. Importing an earlier configurator export with separate light, soft or heavy blur overrides retires those overrides. Export the updated manifest before building. Cards use a solid fallback under reduced transparency, forced colours or unavailable backdrop filtering.
+Blur applies at every screen width and density. Nested blur applies inside cards. Import older presets into the configurator and export them again before building. Import keeps Blur and discards the retired compact, light, soft and heavy blur overrides. Cards use a solid fallback under reduced transparency, forced colours or unavailable backdrop filtering.
 
-| Setting | Value |
-| --- | --- |
-| Light and dark gradient opacity | 20%, 10%, 5%, 0% |
-| Gradient stop positions | 0%, 25%, 55%, 100% |
-| Blur | 10px desktop and compact, 5px nested |
-| Brightness and saturation | 1 times the surface baseline, 125% saturation |
-| Edge light | `inset 0 22px 30px -24px rgb(255 255 255 / 35%)` |
+See [preset.json](./preset.json) for the shipped settings. The four gradient values apply at 0%, 25%, 55% and 100% of the surface height.
 
 Set `--glasskit-preset-tint` on a glow card to add a consumer-chosen colour under the gradient, for example `--glasskit-preset-tint: rgb(56 138 122 / 14%);`. The tint defaults to transparent and is independent of `preset.json`. The showcase uses the same example tint in both comparison panes.
 
@@ -160,7 +154,7 @@ Renovate tracks the integration branch as a reviewed digest update in glasskit-p
 
 1. Set the release version with `npm version <version> --no-git-tag-version`. For a fork, set the GitHub repository URL in `package.json`.
 2. Run `npm run prepare:release` to rebuild the stylesheet and update the README's jsDelivr URL and SHA-384 integrity value. Pass `-- <path>` for a different GlassKit checkout. Running the command again with unchanged inputs leaves the files unchanged.
-3. Review and commit the version files, `dist/glasskit-preset.css` and `README.md` together. Both MIT notices are embedded. Keep dependency updates in separate pin-only PRs.
+3. Review and commit the version files, `dist/glasskit-preset.css` and `README.md` together. Both MIT notices are embedded. For a dependency update, run `npm run prepare:release` on the reviewed pin. Include only the pin and the regenerated CSS and README in that PR.
 4. Run `npm test`, `npm pack --pack-destination dist` and `npm run check:release` before tagging. From 2.0.0, attach both the tested archive and its exact standalone dist/glasskit-preset.css as glasskit-preset.css to the draft release. Verify the uploaded digests and both embedded licences before publication.
 5. After publishing an immutable release, run `node scripts/record-cdn.mjs <version>` with the plain version number. Submit the resulting `cdn.json` change through review. The command checks the release and CDN bytes before adding a version and refuses to change an existing entry.
 
