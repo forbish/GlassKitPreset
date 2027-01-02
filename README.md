@@ -13,7 +13,7 @@ Load this stylesheet once. It includes GlassKit.
 ```html
 <link rel="stylesheet"
   href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"
-  integrity="sha384-qquZZ630q2M15gLxp4aDwgxsM1m+taUpTRkP+8nKMv3+RwJrrz6ED/e7Gwgg4mbG"
+  integrity="sha384-77ZVR0hv6Bedt7bRLp8aRQn1vp1qlc0W11qhqa4EiaZqcNeumw+3sZlGwz/xaGGD"
   crossorigin="anonymous">
 
 <section data-glasskit-preset>
