@@ -59,6 +59,41 @@ async function checkParity(browser, html) {
   assert.deepEqual(results[0], results[1], 'Packaged and interactive defaults differ');
 }
 
+async function checkStandalone(browser) {
+  const page = await browser.newPage();
+  await page.setContent(`<main data-glasskit-preset>
+    <article class="glass-card glass-card--glow"></article>
+    <button class="glass-pill glasskit-theme-switch">Theme</button>
+    <button class="glass-pill glasskit-neutral">Print</button></main>`);
+  await page.addStyleTag({ path: css || 'dist/glasskit-preset.css' });
+  await page.addStyleTag({ content: '* { transition: none !important }' });
+  const panel = page.locator('article');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    for (const selector of ['.glasskit-theme-switch', '.glasskit-neutral']) {
+      const button = page.locator(selector);
+      assert.equal(await filter(button), await filter(panel));
+      for (const stop of ['top', 'mid', 'low', 'bottom']) {
+        assert.equal(await alpha(button, stop), await alpha(panel, stop));
+      }
+      const rgb = selector === '.glasskit-neutral' ? '128, 128, 128'
+        : theme === 'light' ? '255, 176, 32' : '107, 61, 190';
+      const style = await button.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.backgroundColor, s.opacity, s.backgroundImage];
+      });
+      assert.deepEqual(style.slice(0, 2), [`rgba(${rgb}, 0.25)`, '1']);
+      assert.match(style[2], /radial-gradient.*linear-gradient.*25%.*55%/);
+    }
+  }
+  await page.locator('main').evaluate(el => { el.dataset.surface = 'solid'; });
+  for (const button of await page.locator('button').all()) {
+    assert.equal(await filter(button), 'none');
+    assert.equal(await button.evaluate(el => getComputedStyle(el).backgroundImage), 'none');
+  }
+  await page.close();
+}
+
 async function checkFallbacks(browser) {
   const page = await browser.newPage();
   const bundle = await readFile(css || 'dist/glasskit-preset.css', 'utf8');
@@ -229,6 +264,7 @@ async function checkOptionalControls(browser) {
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[`PLAYWRIGHT_${engine.name().toUpperCase()}_EXECUTABLE`] });
   try {
+    await checkStandalone(browser);
     await checkFallbacks(browser);
     await checkPopup(browser);
     await checkLocks(browser);

@@ -8,12 +8,12 @@ A transparent preset for [GlassKit](https://github.com/forbish/GlassKit) with co
 
 ## Usage
 
-Load this stylesheet once. It includes GlassKit.
+Load this stylesheet once. It includes GlassKit. For the latest published example, see the [release README](https://github.com/forbish/GlassKitPreset/releases/latest) and open the linked tag before copying a development pin.
 
 ```html
 <link rel="stylesheet"
-  href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"
-  integrity="sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H"
+  href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.1/dist/glasskit-preset.css"
+  integrity="sha384-JsoAw2CH/LA88K1C2N+dc3sVcAYJAPR7CpxAnam+26jRUsWHlMos7dUvS1/amtb9"
   crossorigin="anonymous">
 
 <section data-glasskit-preset>
