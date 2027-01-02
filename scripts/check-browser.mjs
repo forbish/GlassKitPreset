@@ -327,6 +327,46 @@ for (const engine of [chromium, webkit]) {
       await editor.getByRole('alert').waitFor();
       assert.ok(await exportButton.isDisabled());
     }
+    for (const colorScheme of ['light', 'dark']) {
+      const phone = await browser.newPage({ colorScheme, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+      await phone.goto(previewUrl);
+      await phone.locator('#export:enabled').waitFor();
+      const field = phone.locator('.tuning-value input:visible:enabled').last();
+      await field.focus();
+      const focused = await field.elementHandle();
+      for (const [width, height] of [[390, 844], [844, 390], [320, 450], [390, 844]]) {
+        await phone.setViewportSize({ width, height });
+        await phone.waitForFunction(([width, height, focused]) => {
+          const box = document.activeElement.getBoundingClientRect();
+          const wall = document.querySelector('.gradient-ribbons').getBoundingClientRect();
+          const top = visualViewport.offsetTop;
+          return innerWidth === width && innerHeight === height && document.activeElement === focused &&
+            parseFloat(getComputedStyle(focused).outlineWidth) >= 2 &&
+            box.top >= top + 5 && box.bottom <= top + visualViewport.height - 5 &&
+            wall.top < 0 && wall.bottom > innerHeight;
+        }, [width, height, focused], { timeout: 5000 });
+      }
+      // Simulate a software keyboard that leaves the layout viewport unchanged.
+      const offset = await phone.evaluate(() => {
+        const pane = document.querySelector('.foreground');
+        pane.scrollTop = pane.scrollHeight;
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 500 });
+        visualViewport.dispatchEvent(new Event('resize'));
+        return scrollY;
+      });
+      await phone.waitForFunction(([focused, offset]) => {
+        const box = focused.getBoundingClientRect();
+        return innerHeight === 844 && scrollY === offset && document.activeElement === focused &&
+          box.top >= 5 && box.bottom <= 495;
+      }, [focused, offset], { timeout: 5000 });
+      await phone.evaluate(() => {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await phone.waitForFunction(() => document.querySelector('.foreground').clientHeight === 844);
+      await phone.close();
+    }
     console.log(`${engine.name()} passed`);
   } finally {
     await browser.close();
