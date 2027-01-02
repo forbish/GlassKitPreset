@@ -28,7 +28,7 @@ const brightness = async (surface, mode) => {
 async function checkFields(page) {
   const names = await page.locator('#tuning input[type=range]:not(#advanced-groups *)').evaluateAll(inputs =>
     inputs.flatMap(input => input.hasAttribute('data-stop') ? ['light-' + input.id, 'dark-' + input.id] : [input.id]));
-  assert.deepEqual(names.sort(), Object.keys(fields).filter(name => name !== 'compact-blur').sort());
+  assert.deepEqual(names.sort(), Object.keys(fields).sort());
 }
 
 async function checkParity(browser, html) {
@@ -304,7 +304,7 @@ for (const engine of [chromium, webkit]) {
     const presetTint = frame.locator('.tint');
     const background = (element) => element.evaluate(node => getComputedStyle(node).backgroundColor);
     for (const mode of ['light', 'dark']) {
-      for (const [surface, blur] of [[card, defaults.blur], [compactCard, defaults['compact-blur']], [nested, defaults['nested-blur']]]) {
+      for (const [surface, blur] of [[card, defaults.blur], [compactCard, defaults.blur], [nested, defaults['nested-blur']]]) {
         const layer = await surface.evaluate(node => {
           const style = getComputedStyle(node);
           return [style.getPropertyValue('--gl-in-glass-white').trim(), style.opacity];
@@ -324,7 +324,7 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await alpha(card, 'top'), defaults[`${opposite}-top`]);
       await card.evaluate(node => { delete node.dataset.theme; });
       await compact.click();
-      await sameBlur(card, defaults['compact-blur']);
+      await sameBlur(card, defaults.blur);
       await compact.click();
       await theme.click();
     }
@@ -357,7 +357,7 @@ for (const engine of [chromium, webkit]) {
     const exported = await download;
     assert.equal(exported.suggestedFilename(), 'preset.json');
     assert.deepEqual(JSON.parse(await readFile(await exported.path(), 'utf8')),
-      { ...defaults, 'compact-blur': defaults.blur, 'dark-top': 32, saturation: 175 });
+      { ...defaults, 'dark-top': 32, saturation: 175 });
     await page.getByRole('button', { name: 'Reset tuning' }).click();
     assert.equal(await page.locator('#top').inputValue(), String(defaults['dark-top']));
     assert.ok((await filter(card)).includes(`saturate(${defaults.saturation / 100})`));
@@ -368,18 +368,18 @@ for (const engine of [chromium, webkit]) {
     await page.getByLabel('Preview width', { exact: true }).selectOption('phone');
     assert.equal((await page.locator('#glasskit-preset').boundingBox()).width, 390);
     assert.equal((await page.locator('#stock-preview').boundingBox()).width, 390);
-    await sameBlur(card, defaults['compact-blur']);
+    await sameBlur(card, defaults.blur);
     await page.getByLabel('Preview width', { exact: true }).selectOption('actual');
     assert.equal(await card.evaluate(node => node.ownerDocument.defaultView.innerWidth),
       await page.locator('#glasskit-preset').evaluate(node => node.clientWidth));
     await page.getByLabel('Preview width', { exact: true }).selectOption('auto');
     assert.equal(await alpha(card, 'top'), defaults['dark-top']);
     await page.getByText('Compact controls').click();
-    await sameBlur(card, defaults['compact-blur']);
+    await sameBlur(card, defaults.blur);
     await page.getByText('Compact controls').click();
     await page.setViewportSize({ width: 320, height: 720 });
     await page.waitForFunction(() => document.querySelector('#preset-preview').contentWindow.innerWidth <= 320);
-    await sameBlur(card, defaults['compact-blur']);
+    await sameBlur(card, defaults.blur);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     const trigger = frame.getByRole('button', { name: 'Open details' });
     await trigger.focus();
@@ -474,8 +474,8 @@ for (const engine of [chromium, webkit]) {
     assert.ok(mobileFooter.y > controls.y + controls.height);
     assert.ok(Math.abs(850 - mobileFooter.y - mobileFooter.height - 16) < 1);
     const header = editor.locator('.configurator-header');
-    await sameBlur(header, defaults['compact-blur']);
-    await sameBlur(panel, defaults['compact-blur']);
+    await sameBlur(header, defaults.blur);
+    await sameBlur(panel, defaults.blur);
     await editor.setViewportSize({ width: 1200, height: 780 });
     const slider = editor.locator('#blur');
     const number = editor.getByRole('spinbutton', { name: 'Blur px', exact: true });
@@ -544,7 +544,7 @@ for (const engine of [chromium, webkit]) {
     const editorDownload = await exportEvent;
     assert.equal(editorDownload.suggestedFilename(), 'preset.json');
     assert.deepEqual(JSON.parse(await readFile(await editorDownload.path(), 'utf8')),
-      { ...defaults, blur: 15, 'compact-blur': 15, 'light-top': 23, 'dark-top': 31 });
+      { ...defaults, blur: 15, 'light-top': 23, 'dark-top': 31 });
     const resetWidth = () => editor.locator('#reset').evaluate(el => el.offsetWidth);
     const resetSize = await resetWidth();
     await editor.getByRole('button', { name: 'Reset tuning' }).click();
@@ -559,9 +559,9 @@ for (const engine of [chromium, webkit]) {
       name: 'preset.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(values)),
     });
     const basic = Object.fromEntries(Object.keys(fields).map(key => [key, defaults[key]]));
-    const imported = { ...basic, blur: 6, 'compact-blur': 6, 'nested-blur': 3, 'dark-top': 0 };
-    await load({ ...imported, 'blur-light': 16, 'blur-soft': 12, 'blur-heavy': 40 });
-    await editor.getByText(/replace the separate control blurs/).waitFor();
+    const imported = { ...basic, blur: 6, 'nested-blur': 3, 'dark-top': 0 };
+    await load({ ...imported, 'compact-blur': 17.5, 'blur-light': 16, 'blur-soft': 12, 'blur-heavy': 40 });
+    await editor.getByText(/replace separate compact and control blurs/).waitFor();
     await sameBlur(panel, 6);
     await checkActions(3);
     await load({ ...imported, blur: 4, edge: 101 });

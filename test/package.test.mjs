@@ -43,6 +43,7 @@ test('manifest validation rejects missing, injected, and out-of-range settings',
   for (const blur of [null, '10px; color: red', 41, 0.25]) {
     assert.throws(() => compilePreset('', { ...valid, blur }), /Invalid value/);
   }
+  assert.throws(() => compilePreset('', { ...valid, 'compact-blur': 12 }), /keys/);
   assert.throws(() => compilePreset('', {}), /keys/);
   const { 'radius-input': omitted, ...withoutInput } = valid;
   const custom = compilePreset('', { ...withoutInput, 'radius-card': 0 });

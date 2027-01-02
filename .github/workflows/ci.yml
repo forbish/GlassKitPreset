@@ -36,7 +36,16 @@ jobs:
             git show "$BASE_SHA:qualified-glasskit.json" > "$RUNNER_TEMP/qualified-glasskit.json"
             git show "$BASE_SHA:scripts/glasskit-pin.mjs" > "$RUNNER_TEMP/glasskit-pin.mjs"
             if ! git diff --quiet "$BASE_SHA" HEAD -- glasskit-pin.json; then
-              [[ "$(git diff --name-only "$BASE_SHA" HEAD)" == glasskit-pin.json ]]
+              [[ -z "$(git diff --summary "$BASE_SHA" HEAD)" ]]
+              git diff --exit-code --no-renames "$BASE_SHA" HEAD -- . ':!glasskit-pin.json' ':!dist/glasskit-preset.css' ':!README.md'
+              git show "$BASE_SHA:README.md" > "$RUNNER_TEMP/base-readme.md"
+              node --input-type=module -e '
+                import assert from "node:assert/strict";
+                import { readFileSync as read } from "node:fs";
+                import { updateReadme } from "./scripts/release-readme.mjs";
+                const expected = updateReadme(read(process.argv[1], "utf8"), JSON.parse(read("package.json")), read("dist/glasskit-preset.css"));
+                assert.equal(read("README.md", "utf8"), expected);
+              ' "$RUNNER_TEMP/base-readme.md"
             fi
             PIN_POLICY="$RUNNER_TEMP/glasskit-pin.mjs" PIN_APPROVALS="$RUNNER_TEMP/qualified-glasskit.json" \
               node --input-type=module -e '
@@ -74,7 +83,7 @@ jobs:
           npm pack --pack-destination dist
 
       - name: Verify release distribution
-        run: npm run check:release -- --if-changed
+        run: npm run check:release
 
       - name: Install browsers
         run: node node_modules/playwright-core/cli.js install --with-deps chromium webkit

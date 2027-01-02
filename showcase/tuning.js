@@ -145,7 +145,6 @@ export function mountTuning(preset, syncTheme) {
         }
       }
     }
-    if (input.id === 'blur') setValue('compact-blur', input.value);
   }
 
   const error = document.createElement('p');
@@ -267,9 +266,12 @@ export function mountTuning(preset, syncTheme) {
       if (file.size > 65536) throw new Error();
       const values = JSON.parse(await file.text());
       let retiredBlur = false;
-      for (const key of ['blur-light', 'blur-soft', 'blur-heavy']) {
+      for (const key of ['compact-blur', 'blur-light', 'blur-soft', 'blur-heavy']) {
         if (!Object.hasOwn(values, key)) continue;
-        if (!Number.isInteger(values[key]) || values[key] < 0 || values[key] > (key === 'blur-heavy' ? 64 : 40)) throw new Error();
+        const value = values[key];
+        const step = key === 'compact-blur' ? 0.5 : 1;
+        const max = key === 'blur-heavy' ? 64 : 40;
+        if (!Number.isFinite(value) || !Number.isInteger(value / step) || value < 0 || value > max) throw new Error();
         delete values[key];
         retiredBlur = true;
       }
@@ -277,7 +279,7 @@ export function mountTuning(preset, syncTheme) {
           !Object.keys(fields).every(name => validValue(name, values[name]))) throw new Error();
       apply(values);
       status.textContent = retiredBlur
-        ? 'Preset imported. Blur and Nested blur replace the separate control blurs. Export to save the updated format.'
+        ? 'Preset imported. Blur and Nested blur replace separate compact and control blurs. Export to save the updated format.'
         : 'Preset imported. Reset to compare with the project defaults.';
     } catch {
       status.textContent = 'Import failed. Choose a complete preset.json with valid settings.';
