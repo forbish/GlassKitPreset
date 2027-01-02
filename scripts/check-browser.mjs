@@ -96,15 +96,22 @@ async function checkButtonFeedback(browser) {
     main.innerHTML = '<div class="glass-tab-bar glasskit-tabs"><button class="glass-tab-bar__item" role="tab" aria-selected="true">Settings</button></div>';
   });
   const tab = page.getByRole('tab');
-  if (defaults['border-medium'] != null) {
+  for (const opacity of [40, 0]) {
+    const borders = await page.addStyleTag({ content: compilePreset('', {
+      ...defaults, 'border-medium': opacity,
+    }).locked });
     for (const theme of ['light', 'dark']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      assert.ok(await tab.evaluate(el => {
-        const edge = getComputedStyle(el.parentElement).borderBottomColor;
-        return getComputedStyle(el).borderTopColor === edge &&
-          getComputedStyle(el, '::after').borderBottomColor === edge;
-      }), theme);
+      const [bar, edge, indicator] = await tab.evaluate(el => [
+        getComputedStyle(el.parentElement).borderBottomColor,
+        getComputedStyle(el).borderTopColor,
+        getComputedStyle(el, '::after').borderBottomColor,
+      ]);
+      assert.equal(edge, bar);
+      assert.equal(indicator, theme === 'light' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(255, 255, 255, 0.25)');
+      if (opacity === 0) assert.notEqual(edge, indicator);
     }
+    await borders.evaluate(el => el.remove());
   }
   await page.mouse.move(0, 0);
   for (const state of ['rest', 'hover', 'press']) {
@@ -586,7 +593,7 @@ for (const engine of [chromium, webkit]) {
         sample.style.color = `rgb(255 255 255 / ${alpha})`;
         const selected = document.querySelector('.glasskit-tabs > [aria-selected=true]');
         const accent = getComputedStyle(selected, '::after');
-        return accent.borderBottomWidth === '3px' && accent.borderBottomColor === sample.style.color &&
+        return accent.borderBottomWidth === '3px' && accent.borderBottomColor === (document.documentElement.dataset.theme === 'dark' ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.4)') &&
           ['.tuning-value input[type=number]', '#theme', '.tuning-actions .glass-toggle__track', '.glasskit-tabs'].every(selector =>
           getComputedStyle(document.querySelector(selector)).borderBottomColor === sample.style.color);
       }, defaults['border-medium'] * factor / 100);
