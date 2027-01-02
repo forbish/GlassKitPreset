@@ -2,6 +2,12 @@
 
 Run the Matt Pocock setup skill once at project inception when available. Use these conventions directly when the plugin is absent. Update existing CLAUDE.md or AGENTS.md in place. Create AGENTS.md when neither exists.
 
+## GlassKitPreset adoption
+
+When implementing or reviewing a consumer, follow the [consumer design checklist](DEVELOPERS.md#consumer-design-checklist). Compare the rendered result with [the configurator](showcase/index.html) and its [styles](showcase/showcase.css). Use the files from the consumer's pinned release. A valid CDN link alone does not establish visual parity.
+
+Keep application colours, content and layout local. Use the shared components for common controls. Document exceptions with the behaviour they protect and a regression check. Ask consumer owners to reference this checklist from their own project instructions. Installing a stylesheet does not install these instructions.
+
 ## Agent skills
 
 ### Issue tracker

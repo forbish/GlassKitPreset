@@ -21,7 +21,7 @@ Load this stylesheet once. It includes GlassKit.
 </section>
 ```
 
-Set `--glasskit-preset-tint` on a card to match your palette.
+Set `--glasskit-preset-tint` on a card to match your palette. See the [consumer design checklist](DEVELOPERS.md#consumer-design-checklist) for controls and layout.
 
 ## Make it yours
 
