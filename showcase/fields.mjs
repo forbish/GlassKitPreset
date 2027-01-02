@@ -36,6 +36,7 @@ export const groups = {
     'shadow-glow': [0, 100, '%', 1, 'White glow', 8],
   },
   Controls: {
+    'btn-tint-alpha': [0, 100, '%', 1, 'Button tint alpha', 25],
     'btn-height-sm': [32, 56, 'px', 1, 'Small button height', 44],
     'btn-height': [36, 72, 'px', 1, 'Button height', 56],
     'control-height': [36, 72, 'px', 1, 'Field height', 52],
@@ -133,6 +134,10 @@ export function overrideCSS(values, lock = false) {
   if (effects.length || values['card-border'] != null) {
     const glass = lock ? targets + ':where(:not([data-surface="solid"], [data-surface="solid"] *))' : scope;
     css += '\n@media (forced-colors: none) {\n' + effectBlock(effects, glass);
+    if (values['border-medium'] != null) {
+      const entries = scope + ' :where(.glass-input, .glass-textarea, .glass-select):where(:not([data-surface="solid"], [data-surface="solid"] *))';
+      css += block(['  --gl-border-medium: ' + white(values['border-medium']) + ';'], entries);
+    }
     if (values['inset-milk'] != null) {
       css += scope + ' :is(.glass-toggle__thumb, .glass-range) { --gl-inset-milk: var(--glasskit-thumb-light, inset 0 0 transparent); }\n';
     }

@@ -9200,13 +9200,13 @@ SOFTWARE.
   --glasskit-preset-dark: 0;
   --glasskit-sun: inline;
   --glasskit-moon: none;
-  --glasskit-switch-tint: rgb(255 176 32 / 25%);
+  --glasskit-switch-rgb: 255 176 32;
 }
 :where([data-theme="dark"]) {
   --glasskit-preset-dark: 1;
   --glasskit-sun: none;
   --glasskit-moon: inline;
-  --glasskit-switch-tint: rgb(107 61 190 / 25%);
+  --glasskit-switch-rgb: 107 61 190;
 }
 
 .glass-pill.glasskit-theme-switch { --gl-pill-size: 44px; padding: 0; }
@@ -9274,7 +9274,7 @@ SOFTWARE.
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 .glass-pill.glasskit-theme-switch {
-  background-color: var(--glasskit-switch-tint, rgb(255 176 32 / 25%));
+  background-color: var(--glasskit-switch-tint, rgb(var(--glasskit-switch-rgb, 255 176 32) / var(--gl-btn-tint-alpha, 25%)));
   border-color: var(--gl-border-medium);
   box-shadow: var(--gl-shadow-btn), var(--gl-inset-strong);
 }
@@ -9335,13 +9335,13 @@ SOFTWARE.
   @supports (color: color-mix(in srgb, red, blue)) {
     /* Standalone pills share the panel filter and stops. Nested pills keep the card treatment. */
     [data-glasskit-preset] .glass-pill:is(.glasskit-theme-switch, .glasskit-neutral):not(:where(.glass-card *, [data-surface="solid"], [data-surface="solid"] *)) {
-      background-color: var(--glasskit-switch-tint, rgb(255 176 32 / 25%));
+      background-color: var(--glasskit-switch-tint, rgb(var(--glasskit-switch-rgb, 255 176 32) / var(--gl-btn-tint-alpha, 25%)));
       background-image: var(--gl-gloss-droplet), linear-gradient(to bottom,
         var(--gl-card-glow-top) 0%, var(--gl-card-glow-mid) 25%,
         var(--gl-card-glow-low) 55%, var(--gl-card-glow-bottom) 100%);
     }
     [data-glasskit-preset] .glass-pill.glasskit-neutral:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
-      background-color: rgb(128 128 128 / 25%);
+      background-color: rgb(128 128 128 / var(--gl-btn-tint-alpha, 25%));
     }
   }
 
@@ -9363,6 +9363,22 @@ SOFTWARE.
 }
 
 /* The popup is in the top layer. Give it the nested material even on a standalone select. */
+/* A CSS chevron works with img-src 'self' without an embedded SVG. */
+@media (forced-colors: none) {
+  [data-glasskit-preset] select.glass-select:where(:not([multiple], [size], .glass-input-wrap > [aria-busy="true"]:enabled)) {
+    background-image: linear-gradient(45deg, transparent 39%, currentColor 40% 60%, transparent 61%),
+      linear-gradient(-45deg, transparent 39%, currentColor 40% 60%, transparent 61%);
+    background-size: 6px 6px;
+    background-position: right 24px center, right 18px center;
+    &:dir(rtl) { background-position: left 18px center, left 24px center; }
+  }
+  @supports (appearance: base-select) and selector(select::picker(select)) {
+    [data-glasskit-preset] select.glass-select.glass-select--popup:where(:not([multiple], [size])) {
+      align-items: center;
+    }
+  }
+}
+
 @supports (appearance: base-select) and selector(select::picker(select)) and (color: color-mix(in srgb, red, blue)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (forced-colors: none) {
     [data-glasskit-preset] select.glass-select--popup:where(.glass-select:not([multiple], [size], [data-surface="solid"], [data-surface="solid"] *))::picker(select) {
@@ -9423,6 +9439,34 @@ SOFTWARE.
     background: var(--gl-color-bg-mid, Canvas);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Feedback belongs on the action, never on its containing card. */
+@media (forced-colors: none) {
+  [data-glasskit-preset] .glass-btn:is(.glass-card--glow, .glass-btn--secondary):not(:disabled, [aria-disabled="true"], [data-surface="solid"], [data-surface="solid"] *) {
+    transform: none;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 180ms ease-out, border-color 180ms, box-shadow 180ms, background-color 180ms;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--glasskit-hover-highlight, #87fff5);
+        box-shadow: inset 0 0 0 1px var(--glasskit-hover-highlight, #9efff3ba), 0 0 19px var(--glasskit-hover-glow, #54e6ee59), 0 12px 30px #00152488;
+        @media (prefers-reduced-motion: no-preference) { transform: scale(1.032); }
+      }
+    }
+    &:active {
+      border-color: var(--glasskit-press-highlight, #fff1b2);
+      box-shadow: inset 0 0 0 2px var(--glasskit-press-highlight, #ffda80), inset 0 4px 16px #00142588, 0 0 16px var(--glasskit-press-glow, #ffd77860);
+      @media (prefers-reduced-motion: no-preference) {
+        transform: scale(.972);
+        transition-duration: 75ms;
+      }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      &:is(:hover, :active) { box-shadow: none; transform: none; }
+    }
   }
 }
 
@@ -9562,9 +9606,10 @@ dialog.glasskit-colour-dialog .glass-btn::before { pointer-events: none; }
   --gl-radius-card: 20px !important;
   --gl-radius-input: 20px !important;
   --gl-btn-radius-sm: 20px !important;
-  --gl-radius-btn: 20px !important;
+  --gl-radius-btn: 40px !important;
+  --gl-btn-tint-alpha: 25% !important;
   --gl-btn-height-sm: 36px !important;
-  --gl-btn-height: 36px !important;
+  --gl-btn-height: 72px !important;
   --gl-control-height: 36px !important;
   --gl-check-size: 18px !important;
   --gl-font-size-sm: 15px !important;
@@ -9586,6 +9631,10 @@ dialog.glasskit-colour-dialog .glass-btn::before { pointer-events: none; }
 
 :where([data-glasskit-preset], [data-glasskit-preset] *):where(:not([data-surface="solid"], [data-surface="solid"] *)):not(.glass-input--error:focus) {
   --gl-focus-ring: #00618c !important;
+}
+
+[data-glasskit-preset] :where(.glass-input, .glass-textarea, .glass-select):where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+  --gl-border-medium: rgb(255 255 255 / 40%) !important;
 }
 [data-glasskit-preset] .glass-card { border-width: 0px; }
 @media (prefers-reduced-transparency: reduce) {
