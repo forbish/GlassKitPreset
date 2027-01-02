@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   const light = matchMedia('(prefers-color-scheme: light)');
   const systemTheme = () => light.matches ? 'light' : 'dark';
@@ -21,6 +21,7 @@
 <script type="module" src="./configurator.js"></script>
 <body class="configurator">
 <div class="gradient-ribbons" aria-hidden="true" data-config='{"seed":825,"palette":"custom","low":"#00618c","high":"#aef7ff","backgroundLight":"#d6f6ff","backgroundDark":"#032337","count":6,"entry":-20,"exit":30,"thickness":[65,125]}'></div>
+<div class="foreground">
 <main data-glasskit-preset>
   <header class="glass-card glass-card--glow configurator-header">
     <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true">
@@ -94,5 +95,6 @@
     <span>- v{{version}}</span>
   </footer>
 </main>
+</div>
 </body>
 </html>

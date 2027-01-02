@@ -58,12 +58,27 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
 [data-theme="dark"] .configurator { --gl-focus-ring: #aef7ff; }
 .configurator .gradient-ribbons { background: linear-gradient(135deg, #d6f6ff, #aef7ff, #4096be); }
 [data-theme="dark"] .configurator .gradient-ribbons { background: linear-gradient(135deg, #032337, #00618c, #032337); }
+html.reserve { height: 100%; overflow: hidden; }
+.reserve body.configurator {
+  position: relative;
+  margin: 0;
+  box-sizing: border-box;
+  --travel: max(12.5lvh, 100lvh - 100svh);
+  --upper: max(var(--travel), env(safe-area-inset-top));
+  --lower: max(var(--travel), env(safe-area-inset-bottom));
+  padding-top: var(--upper);
+  height: calc(100lvh + var(--upper) + var(--lower));
+}
+.reserve .configurator .gradient-ribbons { position: absolute; inset: 0; }
+.reserve .foreground { position: fixed; inset: 0; overflow: auto; }
 .configurator main {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   max-width: 64rem;
   min-height: 100dvh;
+  padding-top: max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-top));
+  padding-inline: max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-left), env(safe-area-inset-right));
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 .configurator-header, .tuning-actions {

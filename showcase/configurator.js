@@ -26,3 +26,42 @@ toggle.addEventListener('click', () => {
     else localStorage.removeItem('glasskit-preset-theme');
   } catch {}
 });
+
+// Leave room for Safari chrome without moving the scrollable controls.
+const pane = document.querySelector('.foreground');
+if (self === top && pane && document.querySelector('.gradient-ribbons') &&
+    CSS.supports('height: 100svh') && CSS.supports('height: 100lvh')) {
+  const phone = matchMedia('(pointer: coarse) and (max-width: 1024px) and (display-mode: browser)');
+  const viewport = window.visualViewport;
+  function align(field) {
+    if ((viewport && viewport.scale !== 1) || location.hash || document.visibilityState === 'hidden') return;
+    root.classList.toggle('reserve', phone.matches);
+    if (!phone.matches) return;
+    const style = getComputedStyle(pane);
+    if (!pane.clientHeight || style.position !== 'fixed' || style.overflowY !== 'auto') {
+      root.classList.remove('reserve');
+      return;
+    }
+    const y = parseFloat(getComputedStyle(document.body).paddingTop);
+    if (field && field === document.activeElement && pane.contains(field)) {
+      const box = field.getBoundingClientRect();
+      const bounds = pane.getBoundingClientRect();
+      const top = Math.max(bounds.top, viewport?.offsetTop ?? 0) + 6;
+      const bottom = Math.min(bounds.bottom, viewport ? viewport.offsetTop + viewport.height : innerHeight) - 6;
+      if (box.bottom > bottom) pane.scrollTop += box.bottom - bottom;
+      else if (box.top < top) pane.scrollTop += box.top - top;
+    }
+    if (Math.abs(scrollY - y) > .5) scrollTo(0, y);
+    if (field && Math.abs(scrollY - y) > 1) root.classList.remove('reserve');
+  }
+  function refresh() {
+    const field = document.activeElement;
+    align();
+    requestAnimationFrame(() => requestAnimationFrame(() => align(field)));
+  }
+  addEventListener('pageshow', refresh);
+  addEventListener('resize', refresh);
+  pane.addEventListener('focusin', refresh);
+  viewport?.addEventListener('resize', refresh);
+  refresh();
+}
