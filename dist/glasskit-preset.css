@@ -9452,13 +9452,13 @@ SOFTWARE.
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         border-color: var(--glasskit-hover-highlight, #87fff5);
-        box-shadow: inset 0 0 0 1px var(--glasskit-hover-highlight, #9efff3ba), 0 0 19px var(--glasskit-hover-glow, #54e6ee59), 0 12px 30px #00152488;
+        box-shadow: inset 0 0 0 1px var(--glasskit-hover-highlight, #9efff3ba), var(--glasskit-hover-shadow, 0 0 19px var(--glasskit-hover-glow, #54e6ee59), 0 12px 30px #00152488);
         @media (prefers-reduced-motion: no-preference) { transform: scale(1.032); }
       }
     }
     &:active {
       border-color: var(--glasskit-press-highlight, #fff1b2);
-      box-shadow: inset 0 0 0 2px var(--glasskit-press-highlight, #ffda80), inset 0 4px 16px #00142588, 0 0 16px var(--glasskit-press-glow, #ffd77860);
+      box-shadow: inset 0 0 0 2px var(--glasskit-press-highlight, #ffda80), inset 0 4px 16px #00142588, var(--glasskit-press-shadow, 0 0 16px var(--glasskit-press-glow, #ffd77860));
       @media (prefers-reduced-motion: no-preference) {
         transform: scale(.972);
         transition-duration: 75ms;
@@ -9489,6 +9489,9 @@ SOFTWARE.
   margin-bottom: 1rem;
 }
 .glasskit-tabs > [role=tab] {
+  /* Keep the glow inside the horizontally scrolling strip. */
+  --glasskit-hover-shadow: inset 0 0 12px var(--glasskit-hover-glow, #54e6ee59);
+  --glasskit-press-shadow: inset 0 0 10px var(--glasskit-press-glow, #ffd77860);
   flex: none;
   padding: .65rem .55rem;
   position: relative;
@@ -9507,7 +9510,7 @@ SOFTWARE.
     background: var(--gl-gloss-droplet) var(--glasskit-preset-tint, transparent);
     backdrop-filter: blur(var(--gl-blur-soft));
     -webkit-backdrop-filter: blur(var(--gl-blur-soft));
-    box-shadow: var(--gl-shadow-btn), var(--gl-inset-strong);
+    box-shadow: var(--gl-inset-strong);
   }
   @media (prefers-reduced-transparency: reduce) {
     .glasskit-tabs > [role=tab] { background: Canvas; color: CanvasText; box-shadow: none; }

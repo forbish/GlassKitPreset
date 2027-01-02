@@ -79,6 +79,18 @@ async function checkButtonFeedback(browser) {
     }
     await page.mouse.up();
   }
+  await page.locator('main').evaluate(main => {
+    main.innerHTML = '<div class="glasskit-tabs"><button role="tab">Settings</button></div>';
+  });
+  const tab = page.getByRole('tab');
+  await page.mouse.move(0, 0);
+  for (const state of ['rest', 'hover', 'press']) {
+    if (state === 'hover') await tab.hover();
+    if (state === 'press') await page.mouse.down();
+    const shadows = await tab.evaluate(el => getComputedStyle(el).boxShadow);
+    assert.ok(shadows === 'none' || shadows.split(/,(?![^(]*\))/).every(part => part.includes('inset')), shadows);
+  }
+  await page.mouse.up();
   await page.close();
 }
 
